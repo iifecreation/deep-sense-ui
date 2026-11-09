@@ -1,5 +1,10 @@
 import axios, { AxiosError } from 'axios';
-import type { ApplicantInquiryView, ApplicantVideoSessionView, LinkExchangeResponse } from '@/lib/api-client/api';
+import type {
+  ApplicantInquiryView,
+  ApplicantVideoSessionView,
+  LinkExchangeResponse,
+  VideoJoinTokenRead,
+} from '@/lib/api-client/api';
 import { getRuntimeApiUrl } from '@/lib/runtime-environment';
 import type { StepType } from '@/services/verification-flows.service';
 
@@ -92,6 +97,18 @@ export const applicantVerificationService = {
         { scheduled_at: scheduledAt },
         { headers: sessionHeaders(sessionToken) },
       );
+      return data;
+    } catch (error) {
+      return normalize(error);
+    }
+  },
+
+  /** A short-lived token to join the live call. Returned in the body only: never put it in a URL. */
+  async getVideoJoinToken(sessionToken: string): Promise<VideoJoinTokenRead> {
+    try {
+      const { data } = await client().post<VideoJoinTokenRead>('/session/video/join-token', {}, {
+        headers: sessionHeaders(sessionToken),
+      });
       return data;
     } catch (error) {
       return normalize(error);

@@ -56,18 +56,30 @@ test.describe('Verification flows: video identification', () => {
     const card = page.getByTestId('video-sessions-card');
     await expect(card).toBeVisible(FIRST_VISIT);
     await card.getByRole('button', { name: 'Start call' }).click();
-    await expect(card.getByTestId('agent-join-url')).toHaveAttribute('href', /\/agent\//);
+    // Joining fetches a short-lived token in the request body and opens the call in the page; the
+    // sandbox provider has no real video, so the call area shows a placeholder.
+    const tokenRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/join-token')) tokenRequests.push(request.url());
+    });
+    await card.getByTestId('agent-join-call').click();
+    await expect(card.getByTestId('video-call-sandbox')).toBeVisible();
+    await card.getByTestId('agent-join-call-leave').click();
+    await expect(card.getByTestId('agent-join-call')).toHaveText(/Rejoin call/);
 
-    // 3. The applicant now sees a join link.
+    // 3. The applicant can now join from their page.
     await applicant.reload();
-    await expect(applicant.getByTestId('applicant-video-join')).toHaveAttribute('href', /\/join\//, FIRST_VISIT);
+    await applicant.getByTestId('applicant-video-join').click(FIRST_VISIT);
+    await expect(applicant.getByTestId('video-call-sandbox')).toBeVisible();
+    // Tokens travel in response bodies only: no join link or request URL carries one.
+    expect(tokenRequests.every((url) => !url.includes('token='))).toBe(true);
+    await expect(applicant.locator('a[href*="?t="]')).toHaveCount(0);
 
     // 4. The agent records a clean checklist; the step passes and the inquiry is approved.
     await card.getByRole('button', { name: 'Record outcome' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('button', { name: 'Fail video identification' })).toBeVisible();
     for (const checkbox of await dialog.getByRole('checkbox').all()) await checkbox.click();
-    await dialog.getByLabel('Recording ID').fill(`rec-${suffix}`);
     await dialog.getByRole('button', { name: 'Pass video identification' }).click();
     // Completing records the step, re-runs the decision and refetches several resources.
     await expect(page.getByTestId('inquiry-status')).toContainText(/approved/i, { timeout: 30_000 });
@@ -77,5 +89,16 @@ test.describe('Verification flows: video identification', () => {
     await context.close();
     expect(applicantErrors).toEqual([]);
     expect(errors).toEqual([]);
+  });
+
+  test('camera and microphone are delegated to Daily only on call pages', async ({ request }) => {
+    const policy = async (path: string) =>
+      (await request.get(`${APP_URL}${path}`, { maxRedirects: 0 })).headers()['permissions-policy'] ?? '';
+    for (const path of ['/verify', '/dashboard/verification/inquiries/00000000-0000-0000-0000-000000000000']) {
+      expect(await policy(path), path).toContain('camera=("https://*.daily.co")');
+    }
+    for (const path of ['/login', '/dashboard', '/dashboard/verification/levels']) {
+      expect(await policy(path), path).toContain('camera=()');
+    }
   });
 });

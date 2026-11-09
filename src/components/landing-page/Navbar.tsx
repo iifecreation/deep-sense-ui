@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import {
   ChevronDown,
+  ShieldAlert,
   Menu,
   X,
   ArrowRight,
@@ -148,6 +149,7 @@ const navConfig: NavMenu[] = [
           { label: "Fintechs", href: "/solutions/fintech", icon: <Coins className="w-3.5 h-3.5" /> },
           { label: "Payment Processors", href: "/solutions/payment-processors", icon: <Wallet className="w-3.5 h-3.5" /> },
           { label: "Crypto & Web3", href: "/solutions/crypto-web3", icon: <Globe className="w-3.5 h-3.5" /> },
+          { label: "Crypto Scam Detection", href: "/solutions/crypto", icon: <ShieldAlert className="w-3.5 h-3.5" /> },
           { label: "E-commerce", href: "/solutions/ecommerce-marketplace", icon: <ShoppingBag className="w-3.5 h-3.5" /> },
           { label: "Telecom Wallets", href: "/solutions/telecom-mobile-money", icon: <Smartphone className="w-3.5 h-3.5" /> },
           { label: "Gaming & Betting", href: "/solutions/gaming-betting", icon: <Activity className="w-3.5 h-3.5" /> },
@@ -248,7 +250,8 @@ const navConfig: NavMenu[] = [
           { label: "Guides", href: "/resources/guides", icon: <FileText className="w-3.5 h-3.5" /> },
           { label: "Whitepapers", href: "/resources/whitepapers", icon: <FileText className="w-3.5 h-3.5" /> },
           { label: "Compliance Center", href: "/resources/compliance-center", icon: <BadgeCheck className="w-3.5 h-3.5" /> },
-          { label: "CBN Compliance Guide", href: "/resources/cbn-guide", icon: <Shield className="w-3.5 h-3.5" /> }
+          { label: "CBN Compliance Guide", href: "/resources/cbn-guide", icon: <Shield className="w-3.5 h-3.5" /> },
+          { label: "Crypto Scam Guide", href: "/resources/crypto-scams", icon: <ShieldAlert className="w-3.5 h-3.5" /> }
         ]
       },
       {

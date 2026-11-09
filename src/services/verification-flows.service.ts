@@ -12,6 +12,7 @@ import type {
   InquiryReviewCreate,
   ReviewerRead,
   VideoSessionComplete,
+  VideoJoinTokenRead,
   VideoSessionRead,
   MonitoringResolve,
   MonitoringRunResult,
@@ -288,6 +289,9 @@ export const verificationFlowsService = {
   bookVideoSession: (inquiryId: string, scheduledAt: string) =>
     post<VideoSessionRead>(`/verification/inquiries/${enc(inquiryId)}/video-sessions`, { scheduled_at: scheduledAt }),
   startVideoSession: (sessionId: string) => post<VideoSessionRead>(`/verification/video-sessions/${enc(sessionId)}/start`, {}),
+  /** Only for the agent who started the call. Short-lived; never put the token in a URL. */
+  getVideoJoinToken: (sessionId: string) =>
+    post<VideoJoinTokenRead>(`/verification/video-sessions/${enc(sessionId)}/join-token`, {}),
   completeVideoSession: (sessionId: string, body: VideoSessionComplete) =>
     post<VideoSessionRead>(`/verification/video-sessions/${enc(sessionId)}/complete`, body),
   cancelVideoSession: (sessionId: string) => post<VideoSessionRead>(`/verification/video-sessions/${enc(sessionId)}/cancel`, {}),

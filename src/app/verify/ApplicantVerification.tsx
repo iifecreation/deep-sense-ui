@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, CheckCircle2, Circle, Clock, Loader2, Plus, Trash2, XCircle } from "lucide-react";
 import type { ApplicantInquiryView, ApplicantStepView, ApplicantVideoSessionView } from "@/lib/api-client/api";
 import { Button } from "@/components/ui/button";
+import { VideoCallFrame } from "@/components/verification/VideoCallFrame";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -417,14 +418,13 @@ function VideoStep({ session, onChanged }: { session: string; onChanged: () => v
   if (video === undefined) return <p className="text-sm text-slate-500">Loading…</p>;
   return (
     <div className="space-y-3" data-testid="applicant-video">
-      {video?.status === "in_progress" && video.join_url && (
+      {video?.status === "in_progress" && (
         <div className="space-y-2">
           <p className="text-sm">Your agent is ready. Have your ID document with you.</p>
-          <Button asChild>
-            <a href={video.join_url} target="_blank" rel="noopener noreferrer" data-testid="applicant-video-join">
-              Join video call
-            </a>
-          </Button>
+          <VideoCallFrame
+            testId="applicant-video-join"
+            getJoin={() => applicantVerificationService.getVideoJoinToken(session)}
+          />
         </div>
       )}
       {video?.status === "scheduled" && (

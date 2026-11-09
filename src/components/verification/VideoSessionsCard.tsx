@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { VideoCallFrame } from "@/components/verification/VideoCallFrame";
 import { ErrorCard, StatusBadge, formatDate } from "@/components/verification/VerificationShell";
 import { describeError, humanize, verificationFlowsService } from "@/services/verification-flows.service";
 
@@ -120,24 +121,23 @@ export function VideoSessionsCard({
                 </Button>
               </div>
             )}
-            {session.status === "in_progress" && (
-              <div className="flex flex-wrap items-center gap-2">
-                {session.agent_join_url && (
-                  <Button size="sm" asChild>
-                    <a href={session.agent_join_url} target="_blank" rel="noopener noreferrer" data-testid="agent-join-url">
-                      Join as agent
-                    </a>
-                  </Button>
-                )}
-                {session.agent_user_id === currentUserId ? (
+            {session.status === "in_progress" &&
+              (session.agent_user_id === currentUserId ? (
+                <div className="space-y-2">
+                  <VideoCallFrame
+                    testId="agent-join-call"
+                    joinLabel="Join as agent"
+                    getJoin={() => verificationFlowsService.getVideoJoinToken(session.id)}
+                  />
                   <Button size="sm" variant="outline" onClick={() => setCompleting(session)}>
                     Record outcome
                   </Button>
-                ) : (
-                  <span className="text-xs text-muted-foreground">Only the agent who started the call can record it.</span>
-                )}
-              </div>
-            )}
+                </div>
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  Only the agent who started the call can join it and record the outcome.
+                </span>
+              ))}
             {session.checklist && (
               <ul className="text-xs space-y-0.5">
                 {CHECKLIST.map(({ key, label }) => (
@@ -186,7 +186,6 @@ function CompleteVideoDialog({
   onDone: () => void | Promise<void>;
 }) {
   const [checklist, setChecklist] = useState<VideoChecklist>(EMPTY_CHECKLIST);
-  const [recordingRef, setRecordingRef] = useState("");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const allClear = CHECKLIST.every(({ key }) => checklist[key]);
@@ -198,12 +197,10 @@ function CompleteVideoDialog({
     try {
       const result = await verificationFlowsService.completeVideoSession(session.id, {
         checklist,
-        recording_ref: recordingRef.trim() || null,
         notes: notes.trim() || null,
       });
       toast.success(result.outcome === "pass" ? "Video identification passed" : "Video identification failed");
       setChecklist(EMPTY_CHECKLIST);
-      setRecordingRef("");
       setNotes("");
       onClose();
       await onDone();
@@ -236,10 +233,9 @@ function CompleteVideoDialog({
               </label>
             ))}
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="video-recording-ref">Recording ID</Label>
-            <Input id="video-recording-ref" value={recordingRef} onChange={(e) => setRecordingRef(e.target.value)} />
-          </div>
+          <p className="text-xs text-muted-foreground">
+            The call recording is attached automatically when the video provider reports it is ready.
+          </p>
           <div className="space-y-1.5">
             <Label htmlFor="video-notes">Notes (saved to the inquiry)</Label>
             <Textarea id="video-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
