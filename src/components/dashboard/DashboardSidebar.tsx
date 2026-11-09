@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   ShieldAlert,
   Search,
+  Bitcoin,
   FileSearch,
   FileText,
   History,
@@ -72,6 +73,7 @@ const navigation: NavGroup[] = [
       { name: "Compliance Workspace", icon: <ShieldCheck />, href: "/dashboard/compliance", services: ["compliance"] },
       { name: "Customer Risk", icon: <ShieldAlert />, href: "/dashboard/customer-risk", services: ["customer_risk"] },
       { name: "Screening Center", icon: <Search />, href: "/dashboard/screening", services: ["screening"] },
+      { name: "Crypto Forensics", icon: <Bitcoin />, href: "/dashboard/crypto", services: ["crypto_forensics"] },
       { name: "Regulatory Reports", icon: <FileText />, href: "/dashboard/reports", services: ["compliance"] },
       { name: "Audit Trails", icon: <History />, href: "/dashboard/audit" }
     ]

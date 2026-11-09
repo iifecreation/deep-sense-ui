@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Globe, Mail, Link as LinkIcon, Send, ShieldCheck } from "lucide-react";
+import { Send, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 
 export default function Footer() {
@@ -84,6 +84,7 @@ export default function Footer() {
         { name: "Payments", href: "/solutions/payment-processors" },
         { name: "E-commerce", href: "/solutions/ecommerce-marketplace" },
         { name: "Crypto & Web3", href: "/solutions/crypto-web3" },
+        { name: "Crypto Scam Detection", href: "/solutions/crypto" },
         { name: "Telecom Wallets", href: "/solutions/telecom-mobile-money" },
         { name: "Gaming", href: "/solutions/gaming-betting" },
         { name: "Enterprise", href: "/solutions/enterprise-risk-teams" }
@@ -131,6 +132,7 @@ export default function Footer() {
         { name: "Vendor Terms", href: "/legal/vendor-terms" },
         { name: "Trust Center", href: "/company/trust" },
         { name: "Compliance Center", href: "/resources/compliance-center" },
+        { name: "Crypto Scam Guide", href: "/resources/crypto-scams" },
         { name: "Responsible AI Center", href: "/platform/privacy" }
       ]
     }

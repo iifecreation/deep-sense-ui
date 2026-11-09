@@ -8,12 +8,14 @@
     "start": "next start",
     "lint": "eslint",
     "lint:baseline": "node scripts/check-eslint-baseline.mjs",
+    "lint:baseline:write": "node scripts/check-eslint-baseline.mjs --write-baseline",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:debug": "playwright test --debug"
   },
   "dependencies": {
+    "@daily-co/daily-js": "0.93.0",
     "@hookform/resolvers": "^5.2.2",
     "axios": "^1.14.0",
     "class-variance-authority": "^0.7.1",

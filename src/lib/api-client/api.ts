@@ -642,6 +642,23 @@ export interface ApiKeyUsageRead {
   usage_by_scope?: ApiKeyUsageReadUsageByScope;
 }
 
+export interface ApiVersionInfo {
+  date: string;
+  summary: string;
+  changes: string[];
+}
+
+export interface ApiVersionPin {
+  /** A dated version (YYYY-MM-DD), or null to follow the current one. */
+  version: string | null;
+}
+
+export interface ApiVersionsRead {
+  current: string;
+  organization_pin: string | null;
+  versions: ApiVersionInfo[];
+}
+
 export interface AppPaymentAssessmentRequest {
   /**
      * @minLength 1
@@ -793,7 +810,16 @@ export type ApplicantStepSubmitData = { [key: string]: unknown };
 
 export interface ApplicantStepSubmit {
   data?: ApplicantStepSubmitData;
+  /** ID of an upload the applicant made. Treated as unverified until your backend records the step. */
   evidence_ref?: string | null;
+}
+
+export interface ApplicantVideoSessionView {
+  id: string;
+  status: string;
+  scheduled_at: string;
+  /** Room link once the agent has started the call. It contains no token: request one from POST /verify/session/video/join-token and pass it to the video SDK. */
+  join_url: string | null;
 }
 
 export interface AssignmentRecommendation {
@@ -868,6 +894,8 @@ export interface AuditEventRead {
   entity_label?: string | null;
   description?: string | null;
   source_module?: string | null;
+  ip_address?: string | null;
+  user_agent?: string | null;
   created_at: string;
 }
 
@@ -884,6 +912,12 @@ export interface AuditLogEntry {
   resource_type: string;
   resource_id: string;
   metadata: AuditLogEntryMetadata;
+  organization_id?: string | null;
+  severity?: string | null;
+  category?: string | null;
+  ip_address?: string | null;
+  user_agent?: string | null;
+  request_id?: string | null;
 }
 
 export type AuditSummaryResponseCategoryBreakdown = {[key: string]: number};
@@ -915,6 +949,40 @@ export interface AvailableService {
   key: string;
   label: string;
   description?: string | null;
+}
+
+export type ScreenRequestPurpose = typeof ScreenRequestPurpose[keyof typeof ScreenRequestPurpose];
+
+
+export const ScreenRequestPurpose = {
+  manual: 'manual',
+  withdrawal: 'withdrawal',
+  deposit: 'deposit',
+  onboarding: 'onboarding',
+  travel_rule: 'travel_rule',
+  batch: 'batch',
+} as const;
+
+export interface ScreenRequest {
+  chain: string;
+  /**
+     * @minLength 10
+     * @maxLength 128
+     */
+  address: string;
+  purpose?: ScreenRequestPurpose;
+  /** Your transfer or customer reference. */
+  reference?: string | null;
+  /** Fetch the latest on-chain transfers first (when a provider is configured). */
+  refresh?: boolean;
+}
+
+export interface BatchScreenRequest {
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  items: ScreenRequest[];
 }
 
 export type BehavioralAnomalySignalReadEvidenceJson = { [key: string]: unknown } | null;
@@ -1017,6 +1085,28 @@ export interface BehavioralSessionStartResponse {
   started_at: string;
 }
 
+export type BeneficiaryCreateRole = typeof BeneficiaryCreateRole[keyof typeof BeneficiaryCreateRole];
+
+
+export const BeneficiaryCreateRole = {
+  ubo: 'ubo',
+  director: 'director',
+  shareholder: 'shareholder',
+  representative: 'representative',
+} as const;
+
+export interface BeneficiaryCreate {
+  role: BeneficiaryCreateRole;
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
+  first_name: string;
+  last_name?: string | null;
+  email?: string | null;
+  ownership_pct?: number | null;
+}
+
 export type BeneficiaryDispositionRequestDisposition = typeof BeneficiaryDispositionRequestDisposition[keyof typeof BeneficiaryDispositionRequestDisposition];
 
 
@@ -1036,6 +1126,45 @@ export interface BeneficiaryDispositionRequest {
      * @maxLength 2000
      */
   note: string;
+}
+
+export interface BeneficiaryKycStart {
+  /** Defaults to '<business reference>:beneficiary:<id>'. */
+  reference_id?: string | null;
+}
+
+export interface BeneficiaryLink {
+  person_inquiry_id: string;
+}
+
+export type BeneficiaryReadStatus = typeof BeneficiaryReadStatus[keyof typeof BeneficiaryReadStatus];
+
+
+export const BeneficiaryReadStatus = {
+  not_started: 'not_started',
+  in_progress: 'in_progress',
+  verified: 'verified',
+  failed: 'failed',
+  expired: 'expired',
+} as const;
+
+/**
+ * Name and email; only with include_pii=true.
+ */
+export type BeneficiaryReadDetails = { [key: string]: unknown } | null;
+
+export interface BeneficiaryRead {
+  id: string;
+  role: string;
+  /** manual, or ubo_declaration when created from the applicant's declaration. */
+  source: string;
+  ownership_pct: number | null;
+  person_inquiry_id: string | null;
+  status: BeneficiaryReadStatus;
+  /** Name and email; only with include_pii=true. */
+  details?: BeneficiaryReadDetails;
+  redacted_at: string | null;
+  created_at: string;
 }
 
 /**
@@ -1562,6 +1691,13 @@ export interface CentralVerifyEmailRequest {
   token: string;
 }
 
+export interface ChainRead {
+  key: string;
+  name: string;
+  family: string;
+  native_asset: string;
+}
+
 export interface ChallengeCompleteRequest {
   submitted_code?: string | null;
 }
@@ -1978,12 +2114,55 @@ export interface ConsortiumShareSignalRequest {
   details?: ConsortiumShareSignalRequestDetails;
 }
 
+export interface ContactRequestCreate {
+  chain: string;
+  address: string;
+  message?: string | null;
+}
+
+export type ContactRequestReadDirection = typeof ContactRequestReadDirection[keyof typeof ContactRequestReadDirection];
+
+
+export const ContactRequestReadDirection = {
+  incoming: 'incoming',
+  outgoing: 'outgoing',
+} as const;
+
+export interface ContactRequestRead {
+  id: string;
+  direction: ContactRequestReadDirection;
+  chain: string;
+  address: string;
+  message: string | null;
+  status: string;
+  counterpart_organization: string | null;
+  created_at: string | null;
+  responded_at: string | null;
+}
+
+export interface ContactRequestResponse {
+  accept: boolean;
+}
+
+export interface ContactRequestResult {
+  organizations_contacted: number;
+}
+
 export interface ContactSubmissionRequest {
   name: string;
   email: string;
   company?: string | null;
   subject: string;
   message: string;
+}
+
+export interface ContractCheckRequest {
+  chain: string;
+  /**
+     * @minLength 10
+     * @maxLength 128
+     */
+  address: string;
 }
 
 export type ControlAttestRequestEvidenceRefsJson = { [key: string]: unknown } | null;
@@ -2204,6 +2383,118 @@ export interface CreateDisputeRequest {
   network: string;
   reason_code: string;
   currency?: string;
+}
+
+export interface CredentialTrustConfig {
+  /** @maxItems 200 */
+  trusted_issuers?: string[];
+  require_status_list?: boolean;
+}
+
+export interface CrossChainLinkCreate {
+  from_chain: string;
+  /**
+     * @minLength 10
+     * @maxLength 128
+     */
+  from_address: string;
+  from_tx_hash?: string | null;
+  to_chain: string;
+  /**
+     * @minLength 10
+     * @maxLength 128
+     */
+  to_address: string;
+  to_tx_hash?: string | null;
+  /** Bridge or swap service, e.g. 'Wormhole'. */
+  bridge?: string | null;
+  asset?: string | null;
+  amount?: number | string | null;
+  note?: string | null;
+  investigation_id?: string | null;
+}
+
+export interface CrossChainLinkRead {
+  id: string;
+  investigation_id: string | null;
+  from_chain: string;
+  from_address: string;
+  from_tx_hash: string | null;
+  to_chain: string;
+  to_address: string;
+  to_tx_hash: string | null;
+  bridge: string | null;
+  asset: string | null;
+  amount: string | null;
+  note: string | null;
+  created_at: string;
+}
+
+/**
+ * Hold outgoing Travel Rule transfers whose counterparty wallet screens at this band or above.
+ */
+export type CryptoPolicyReadTravelRuleHoldBand = typeof CryptoPolicyReadTravelRuleHoldBand[keyof typeof CryptoPolicyReadTravelRuleHoldBand] | null;
+
+
+export const CryptoPolicyReadTravelRuleHoldBand = {
+  high: 'high',
+  severe: 'severe',
+} as const;
+
+export interface CryptoPolicyRead {
+  /** Hold outgoing Travel Rule transfers whose counterparty wallet screens at this band or above. */
+  travel_rule_hold_band?: CryptoPolicyReadTravelRuleHoldBand;
+  /** Fetch new on-chain transfers during daily monitoring (uses chain-data quota). */
+  monitoring_refresh_chain_data?: boolean;
+}
+
+export type CryptoPolicyUpdateTravelRuleHoldBand = typeof CryptoPolicyUpdateTravelRuleHoldBand[keyof typeof CryptoPolicyUpdateTravelRuleHoldBand] | null;
+
+
+export const CryptoPolicyUpdateTravelRuleHoldBand = {
+  high: 'high',
+  severe: 'severe',
+} as const;
+
+export interface CryptoPolicyUpdate {
+  travel_rule_hold_band?: CryptoPolicyUpdateTravelRuleHoldBand;
+  monitoring_refresh_chain_data?: boolean | null;
+}
+
+/**
+ * Option lists for forms, served by the API so clients never keep their own copies.
+ */
+export interface CryptoReferenceRead {
+  chains: ChainRead[];
+  label_categories: string[];
+  contact_channels: string[];
+  reporter_types: string[];
+  report_statuses: string[];
+  report_address_roles: string[];
+  investigation_address_roles: string[];
+  screen_purposes: string[];
+  watch_purposes: string[];
+  alert_bands: string[];
+  service_address_kinds: string[];
+  freeze_request_kinds: string[];
+}
+
+/**
+ * The tenant's subscription. With no subscription only plan/status/current_period_end are set.
+ */
+export interface CurrentPlanRead {
+  plan: string;
+  status: string;
+  plan_id?: string | null;
+  plan_name?: string | null;
+  subscription_status?: string | null;
+  billing_cycle?: string | null;
+  current_period_start?: string | null;
+  current_period_end?: string | null;
+  cancel_at_period_end?: boolean | null;
+  stripe_customer_id?: string | null;
+  stripe_subscription_id?: string | null;
+  stripe_price_id?: string | null;
 }
 
 /**
@@ -2992,6 +3283,12 @@ export interface DecisionSimulateResponse {
   block_threshold: number;
   review_threshold: number;
   dry_run: boolean;
+}
+
+export interface DeconflictionRead {
+  chain: string;
+  address: string;
+  other_organizations: number;
 }
 
 /**
@@ -4015,6 +4312,25 @@ export interface ErrorTrackingSummary {
   daily_trend: DailyError[];
 }
 
+export type EvidenceKind = typeof EvidenceKind[keyof typeof EvidenceKind];
+
+
+export const EvidenceKind = {
+  url: 'url',
+  tx: 'tx',
+  note: 'note',
+  report: 'report',
+} as const;
+
+export interface Evidence {
+  kind: EvidenceKind;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  value: string;
+}
+
 export type EvidenceReferenceReadMetadata = { [key: string]: unknown } | null;
 
 export interface EvidenceReferenceRead {
@@ -4350,6 +4666,16 @@ export interface FraudRuleMetricRead {
   updated_at?: string | null;
 }
 
+export interface FraudRuleMetricsSummary {
+  days: number;
+  trigger_count: number;
+  confirmed_fraud_count: number;
+  false_positive_count: number;
+  block_count: number;
+  review_count: number;
+  allow_count: number;
+}
+
 export type FraudRuleReadConditionsJson = { [key: string]: unknown };
 
 export interface FraudRuleRead {
@@ -4461,6 +4787,82 @@ export interface FraudRuleVersionCreate {
   condition_json?: FraudRuleVersionCreateConditionJson;
   enabled?: boolean | null;
   change_summary?: string | null;
+}
+
+export type FreezeRequestCreateKind = typeof FreezeRequestCreateKind[keyof typeof FreezeRequestCreateKind];
+
+
+export const FreezeRequestCreateKind = {
+  freeze: 'freeze',
+  preserve: 'preserve',
+  information: 'information',
+} as const;
+
+export interface FreezeRequestCreate {
+  chain: string;
+  /**
+     * The member institution's service address.
+     * @minLength 10
+     * @maxLength 128
+     */
+  address: string;
+  kind?: FreezeRequestCreateKind;
+  amount?: number | string | null;
+  asset?: string | null;
+  /** @maxItems 50 */
+  tx_hashes?: string[];
+  /**
+     * @minLength 10
+     * @maxLength 4000
+     */
+  reason: string;
+  /** e.g. police report or court order number. */
+  legal_reference?: string | null;
+  investigation_id?: string | null;
+}
+
+export type FreezeRequestReadDirection = typeof FreezeRequestReadDirection[keyof typeof FreezeRequestReadDirection];
+
+
+export const FreezeRequestReadDirection = {
+  incoming: 'incoming',
+  outgoing: 'outgoing',
+} as const;
+
+export interface FreezeRequestRead {
+  id: string;
+  direction: FreezeRequestReadDirection;
+  kind: string;
+  status: string;
+  chain: string;
+  address: string;
+  amount: string | null;
+  asset: string | null;
+  tx_hashes: string[];
+  reason: string;
+  legal_reference: string | null;
+  requesting_organization: string | null;
+  operator: string | null;
+  response_note: string | null;
+  responded_at: string | null;
+  created_at: string | null;
+  investigation_id: string | null;
+}
+
+export type FreezeRequestRespondStatus = typeof FreezeRequestRespondStatus[keyof typeof FreezeRequestRespondStatus];
+
+
+export const FreezeRequestRespondStatus = {
+  acknowledged: 'acknowledged',
+  frozen: 'frozen',
+  not_found: 'not_found',
+  released: 'released',
+  declined: 'declined',
+} as const;
+
+export interface FreezeRequestRespond {
+  status: FreezeRequestRespondStatus;
+  note?: string | null;
 }
 
 /**
@@ -5199,6 +5601,8 @@ export type InquiryReadMetadata = { [key: string]: unknown } | null;
 
 export type InquiryReadFields = { [key: string]: unknown } | null;
 
+export type InquiryStepReadApplicantFlags = { [key: string]: unknown } | null;
+
 export type InquiryStepReadResult = { [key: string]: unknown } | null;
 
 export interface InquiryStepRead {
@@ -5209,6 +5613,9 @@ export interface InquiryStepRead {
   attempt: number;
   risk_score: number | null;
   evidence_ref: string | null;
+  /** 'applicant' (unverified, sent through /verify) or 'server' (recorded by your backend). */
+  evidence_ref_source: string | null;
+  applicant_flags: InquiryStepReadApplicantFlags;
   result: InquiryStepReadResult;
   reject_labels: string[] | null;
   submitted_at: string | null;
@@ -5302,7 +5709,7 @@ export interface InquiryReviewCreate {
   client_comment?: string | null;
   /** Never shown to the applicant. */
   internal_comment?: string | null;
-  reset_steps?: ('document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration')[] | null;
+  reset_steps?: ('document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident')[] | null;
 }
 
 export interface InquiryTagsUpdate {
@@ -5626,6 +6033,86 @@ export interface InterventionPolicyResponse {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+}
+
+export type InvestigationAddressInRole = typeof InvestigationAddressInRole[keyof typeof InvestigationAddressInRole];
+
+
+export const InvestigationAddressInRole = {
+  suspect: 'suspect',
+  victim: 'victim',
+  intermediary: 'intermediary',
+  cash_out: 'cash_out',
+} as const;
+
+export interface InvestigationAddressIn {
+  chain: string;
+  /**
+     * @minLength 10
+     * @maxLength 128
+     */
+  address: string;
+  role?: InvestigationAddressInRole;
+  note?: string | null;
+}
+
+export interface InvestigationAddressRead {
+  id: string;
+  chain: string;
+  address: string;
+  role: string;
+  note: string | null;
+  created_at: string;
+}
+
+export interface InvestigationCreate {
+  /**
+     * @minLength 3
+     * @maxLength 255
+     */
+  title: string;
+  typology?: string | null;
+  summary?: string | null;
+  case_id?: string | null;
+  deconfliction_enabled?: boolean;
+  /** @maxItems 100 */
+  addresses?: InvestigationAddressIn[];
+}
+
+export interface InvestigationRead {
+  id: string;
+  title: string;
+  status: string;
+  typology: string | null;
+  summary: string | null;
+  case_id: string | null;
+  deconfliction_enabled: boolean;
+  addresses: InvestigationAddressRead[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InvestigationPage {
+  total: number;
+  limit: number;
+  offset: number;
+  items: InvestigationRead[];
+}
+
+export type InvestigationUpdateStatus = typeof InvestigationUpdateStatus[keyof typeof InvestigationUpdateStatus] | null;
+
+
+export const InvestigationUpdateStatus = {
+  open: 'open',
+  closed: 'closed',
+} as const;
+
+export interface InvestigationUpdate {
+  title?: string | null;
+  status?: InvestigationUpdateStatus;
+  typology?: string | null;
+  summary?: string | null;
+  deconfliction_enabled?: boolean | null;
 }
 
 export interface InvoiceCreate {
@@ -6037,6 +6524,72 @@ export interface KYCVerifyRequest {
   full_name?: string | null;
 }
 
+export type LabelCreateSource = typeof LabelCreateSource[keyof typeof LabelCreateSource];
+
+
+export const LabelCreateSource = {
+  internal_investigation: 'internal_investigation',
+  victim_report: 'victim_report',
+  law_enforcement: 'law_enforcement',
+  vendor: 'vendor',
+} as const;
+
+export interface LabelCreate {
+  chain: string;
+  /**
+     * @minLength 10
+     * @maxLength 128
+     */
+  address: string;
+  category: string;
+  typology?: string | null;
+  entity_name?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 1
+     */
+  confidence?: number;
+  /** @maxItems 20 */
+  evidence?: Evidence[];
+  notes?: string | null;
+  source?: LabelCreateSource;
+}
+
+export type LabelReadEvidenceItem = { [key: string]: unknown };
+
+export interface LabelRead {
+  id: string;
+  chain: string;
+  address: string;
+  category: string;
+  typology: string | null;
+  entity_name: string | null;
+  source: string;
+  confidence: number;
+  evidence?: LabelReadEvidenceItem[];
+  notes: string | null;
+  is_active: boolean;
+  share_status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LabelPage {
+  total: number;
+  limit: number;
+  offset: number;
+  items: LabelRead[];
+}
+
+export interface LabelUpdate {
+  category?: string | null;
+  typology?: string | null;
+  entity_name?: string | null;
+  confidence?: number | null;
+  notes?: string | null;
+  is_active?: boolean | null;
+}
+
 export interface LeadAssignRequest {
   assigned_to_user_id?: string | null;
 }
@@ -6190,6 +6743,7 @@ export const LevelStepType = {
   email: 'email',
   consent: 'consent',
   ubo_declaration: 'ubo_declaration',
+  video_ident: 'video_ident',
 } as const;
 
 export type LevelStepConfig = { [key: string]: unknown };
@@ -9776,6 +10330,37 @@ export interface PlatformHealthReport {
   api_performance: APISummaryStats;
 }
 
+export type PlatformLabelCreateSource = typeof PlatformLabelCreateSource[keyof typeof PlatformLabelCreateSource];
+
+
+export const PlatformLabelCreateSource = {
+  platform: 'platform',
+  law_enforcement: 'law_enforcement',
+  vendor: 'vendor',
+  consortium: 'consortium',
+} as const;
+
+export interface PlatformLabelCreate {
+  chain: string;
+  /**
+     * @minLength 10
+     * @maxLength 128
+     */
+  address: string;
+  category: string;
+  typology?: string | null;
+  entity_name?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 1
+     */
+  confidence?: number;
+  /** @maxItems 20 */
+  evidence?: Evidence[];
+  notes?: string | null;
+  source?: PlatformLabelCreateSource;
+}
+
 export interface PlatformLoginRequest {
   email: string;
   /**
@@ -10089,6 +10674,17 @@ export interface PlatformRoleRead {
   name: string;
   description?: string | null;
   permissions: string[];
+}
+
+export interface PlatformServiceAddressRead {
+  id: string;
+  chain: string;
+  address: string;
+  kind: string;
+  entity_name: string;
+  verified_at: string | null;
+  created_at: string;
+  organization_id: string;
 }
 
 export type PlatformSettingsUpdateRequestApiRateLimitDefaults = {[key: string]: number} | null;
@@ -10718,6 +11314,22 @@ export interface PublicPostDetail {
   published_at?: string | null;
 }
 
+export interface PublicPricingPlan {
+  id: string;
+  slug: string;
+  name: string;
+  description?: string | null;
+  monthly_price?: number | null;
+  yearly_price?: number | null;
+  currency?: string | null;
+  features: string[];
+  highlighted?: boolean;
+}
+
+export interface PublicPricingPlans {
+  plans: PublicPricingPlan[];
+}
+
 /**
  * Safe success response for public endpoints — never leaks internal IDs.
  */
@@ -10729,6 +11341,16 @@ export interface PublicSubmissionResponse {
 export interface QuotaCheckRequest {
   feature_key: string;
   increment?: number;
+}
+
+export interface QuotaCheckResult {
+  allowed: boolean;
+  used: number;
+  limit_value: number | null;
+  period: string;
+  remaining: number | null;
+  message: string | null;
+  feature_key?: string;
 }
 
 /**
@@ -11120,6 +11742,13 @@ export interface ReviewBody {
   reason?: string | null;
   api_base_url?: string | null;
   dashboard_base_url?: string | null;
+}
+
+export interface ReviewerRead {
+  id: string;
+  email: string;
+  full_name: string | null;
+  role: string;
 }
 
 export interface RiskActionRequest {
@@ -11687,6 +12316,50 @@ export interface SanctionsStatsResponse {
   by_list: SanctionsStatsResponseByListItem[];
 }
 
+export type SanctionsSyncRunStatusStatus = typeof SanctionsSyncRunStatusStatus[keyof typeof SanctionsSyncRunStatusStatus];
+
+
+export const SanctionsSyncRunStatusStatus = {
+  queued: 'queued',
+  running: 'running',
+  succeeded: 'succeeded',
+  failed: 'failed',
+} as const;
+
+export interface SanctionsSyncRunStatus {
+  id: string;
+  list_id: string;
+  source_key: string;
+  status: SanctionsSyncRunStatusStatus;
+  is_terminal: boolean;
+  trigger: string | null;
+  attempts: number;
+  requested_at: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  fetched_bytes: number | null;
+  entries_processed: number;
+  entries_added: number;
+  entries_updated: number;
+  entries_deactivated: number;
+  error_code: string | null;
+  error_summary: string | null;
+}
+
+/**
+ * 202 response: the run to poll. ``created`` is false when an in-flight run was returned instead.
+ */
+export interface SanctionsSyncQueued {
+  run: SanctionsSyncRunStatus;
+  created: boolean;
+  status_url: string;
+}
+
+export interface SanctionsSyncQueuedMany {
+  queued?: true;
+  runs: SanctionsSyncQueued[];
+}
+
 export interface SandboxAtoRequest {
   account_id: string;
   /** Use 'ATO_BOTNET_IP' or 'ATO_TOR_IP' to trigger */
@@ -11971,6 +12644,128 @@ export interface SandboxWebhookTriggerResponse {
   synthetic?: boolean;
 }
 
+export type ScamReportAddressInRole = typeof ScamReportAddressInRole[keyof typeof ScamReportAddressInRole];
+
+
+export const ScamReportAddressInRole = {
+  scammer: 'scammer',
+  victim: 'victim',
+  intermediary: 'intermediary',
+} as const;
+
+export interface ScamReportAddressIn {
+  chain: string;
+  /**
+     * @minLength 10
+     * @maxLength 128
+     */
+  address: string;
+  role?: ScamReportAddressInRole;
+  /** @maxItems 50 */
+  tx_hashes?: string[];
+}
+
+export interface ScamReportAddressRead {
+  chain: string;
+  address: string;
+  role: string;
+  tx_hashes?: string[];
+}
+
+export type ScamReportCreateReporterType = typeof ScamReportCreateReporterType[keyof typeof ScamReportCreateReporterType];
+
+
+export const ScamReportCreateReporterType = {
+  customer: 'customer',
+  staff: 'staff',
+  law_enforcement: 'law_enforcement',
+  other: 'other',
+} as const;
+
+export type ScamReportCreateContactChannel = typeof ScamReportCreateContactChannel[keyof typeof ScamReportCreateContactChannel] | null;
+
+
+export const ScamReportCreateContactChannel = {
+  dating_app: 'dating_app',
+  social_media: 'social_media',
+  messaging_app: 'messaging_app',
+  sms: 'sms',
+  email: 'email',
+  phone: 'phone',
+  website: 'website',
+  crypto_atm: 'crypto_atm',
+  in_person: 'in_person',
+  other: 'other',
+} as const;
+
+export interface ScamReportCreate {
+  typology: string;
+  reporter_type?: ScamReportCreateReporterType;
+  contact_channel?: ScamReportCreateContactChannel;
+  /** Your customer reference, not their name. */
+  victim_reference?: string | null;
+  loss_amount?: number | string | null;
+  loss_currency?: string | null;
+  incident_at?: string | null;
+  /**
+     * Websites, apps or profiles used in the scam.
+     * @maxItems 20
+     */
+  urls?: string[];
+  /** What happened. Stored encrypted. */
+  narrative?: string | null;
+  /** Count this report, anonymously, in other organisations' screening of the same address. */
+  shared_with_network?: boolean;
+  /**
+     * @minItems 1
+     * @maxItems 20
+     */
+  addresses: ScamReportAddressIn[];
+}
+
+export interface ScamReportRead {
+  id: string;
+  typology: string;
+  status: string;
+  reporter_type: string;
+  contact_channel: string | null;
+  victim_reference: string | null;
+  loss_amount: string | null;
+  loss_currency: string | null;
+  incident_at: string | null;
+  urls?: string[];
+  shared_with_network: boolean;
+  addresses: ScamReportAddressRead[];
+  narrative?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ScamReportPage {
+  total: number;
+  limit: number;
+  offset: number;
+  items: ScamReportRead[];
+}
+
+export type ScamReportUpdateStatus = typeof ScamReportUpdateStatus[keyof typeof ScamReportUpdateStatus] | null;
+
+
+export const ScamReportUpdateStatus = {
+  open: 'open',
+  under_review: 'under_review',
+  confirmed: 'confirmed',
+  rejected: 'rejected',
+  closed: 'closed',
+} as const;
+
+export interface ScamReportUpdate {
+  status?: ScamReportUpdateStatus;
+  shared_with_network?: boolean | null;
+  /** When confirming, also label the scammer addresses as scam. */
+  label_addresses?: boolean;
+}
+
 export type ScorePaymentRequestContext = { [key: string]: unknown } | null;
 
 export interface ScorePaymentRequest {
@@ -12085,6 +12880,40 @@ export interface ScreeningMutationResponse {
   linked_case_id?: string | null;
 }
 
+export interface ScreeningSummary {
+  id: string;
+  chain: string;
+  address: string;
+  risk_score: number;
+  risk_band: string;
+  typologies?: string[];
+  purpose: string;
+  reference: string | null;
+  created_at: string;
+}
+
+export interface ScreeningPage {
+  total: number;
+  limit: number;
+  offset: number;
+  items: ScreeningSummary[];
+}
+
+export type ScreeningReadResult = { [key: string]: unknown };
+
+export interface ScreeningRead {
+  id: string;
+  chain: string;
+  address: string;
+  risk_score: number;
+  risk_band: string;
+  typologies?: string[];
+  purpose: string;
+  reference: string | null;
+  created_at: string;
+  result: ScreeningReadResult;
+}
+
 export type ScreeningSettingsPatchConfidenceThresholds = { [key: string]: unknown } | null;
 
 /**
@@ -12142,6 +12971,46 @@ export interface SecuritySettingsRead {
   password_min_length?: number;
   password_require_special?: boolean;
   api_rate_limit_per_minute?: number;
+}
+
+export type ServiceAddressCreateKind = typeof ServiceAddressCreateKind[keyof typeof ServiceAddressCreateKind];
+
+
+export const ServiceAddressCreateKind = {
+  deposit: 'deposit',
+  hot_wallet: 'hot_wallet',
+  cold_wallet: 'cold_wallet',
+  other: 'other',
+} as const;
+
+export interface ServiceAddressCreate {
+  chain: string;
+  /**
+     * @minLength 10
+     * @maxLength 128
+     */
+  address: string;
+  kind?: ServiceAddressCreateKind;
+  /**
+     * Shown to institutions that send you requests.
+     * @minLength 2
+     * @maxLength 255
+     */
+  entity_name: string;
+}
+
+export interface ServiceAddressRead {
+  id: string;
+  chain: string;
+  address: string;
+  kind: string;
+  entity_name: string;
+  verified_at: string | null;
+  created_at: string;
+}
+
+export interface ServiceAddressVerify {
+  verified: boolean;
 }
 
 export interface SessionAssignBody {
@@ -12292,6 +13161,10 @@ export interface SettingsPatchBody {
   notifications_enabled?: boolean | null;
 }
 
+export interface ShareReview {
+  accept: boolean;
+}
+
 export interface ShareTokenCreate {
   recipient_organization_id: string;
   /**
@@ -12303,7 +13176,7 @@ export interface ShareTokenCreate {
   consent_captured_at: string;
   consent_ip_address?: string | null;
   ttl_seconds?: number | null;
-  steps?: ('document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration')[] | null;
+  steps?: ('document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident')[] | null;
 }
 
 export interface ShareTokenRead {
@@ -12743,19 +13616,6 @@ export interface SupportTicketUpdateRequest {
   status?: string | null;
   priority?: string | null;
   assigned_to_user_id?: string | null;
-}
-
-export interface SyncRunResponse {
-  sync_run_id: string;
-  source_key: string;
-  status: string;
-  started_at: unknown;
-  completed_at?: unknown | null;
-  entries_processed?: number;
-  entries_added?: number;
-  entries_updated?: number;
-  entries_deactivated?: number;
-  error_summary?: string | null;
 }
 
 export type TPRMAssessmentCreateQuestionnaireJsonItem = { [key: string]: unknown };
@@ -13935,6 +14795,19 @@ export interface TrustedDeviceRevokeRequest {
   reason: string;
 }
 
+export interface TypologyRead {
+  key: string;
+  name: string;
+  summary: string;
+  behavioural_red_flags: string[];
+  on_chain_indicators: string[];
+  detectors: string[];
+  label_categories: string[];
+  recommended_actions: string[];
+  sar_key_term: string | null;
+  references: string[];
+}
+
 export type UEBAActivityEventCreateMetadataJson = { [key: string]: unknown } | null;
 
 export interface UEBAActivityEventCreate {
@@ -14152,6 +15025,29 @@ export interface UsageAnalyticsResponse {
   transactions_trend?: TimeSeriesPoint[];
   top_orgs_by_transactions?: TopEntityRow[];
   top_orgs_by_alerts?: TopEntityRow[];
+}
+
+export interface UsageCounterRead {
+  feature_key: string;
+  used: number;
+  limit?: number | null;
+  remaining?: number | null;
+  period_start?: string | null;
+  period_end?: string | null;
+  exceeded?: boolean;
+}
+
+export type UsageRecordInputMetadata = { [key: string]: unknown } | null;
+
+export interface UsageRecordInput {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  feature_key: string;
+  /** @minimum 1 */
+  quantity?: number;
+  metadata?: UsageRecordInputMetadata;
 }
 
 /**
@@ -14531,7 +15427,7 @@ export interface VerificationLevelBody {
   applicant_type?: VerificationLevelBodyApplicantType;
   /**
      * @minItems 1
-     * @maxItems 13
+     * @maxItems 14
      */
   steps: LevelStep[];
   allowed_countries?: string[] | null;
@@ -14586,6 +15482,10 @@ export interface VerificationLevelBody {
      * @maximum 1
      */
   monitoring_min_score?: number;
+  /** Business levels: the individual level each beneficiary's own KYC runs on. */
+  beneficiary_level_name?: string | null;
+  /** Business levels: roles that must pass their own KYC before the company can be approved. null = ['ubo']; [] = no beneficiary requirement. */
+  required_beneficiary_roles?: ('ubo' | 'director' | 'shareholder' | 'representative')[] | null;
   /** Auto-redact declined, expired and superseded inquiries this many days after they closed. The applicant's current approval is never auto-redacted. */
   retention_days?: number | null;
   /** Route applicants sharing an ID number, email, phone or device with another applicant to review. */
@@ -14621,7 +15521,7 @@ export interface VerificationLevelCreate {
   applicant_type?: VerificationLevelCreateApplicantType;
   /**
      * @minItems 1
-     * @maxItems 13
+     * @maxItems 14
      */
   steps: LevelStep[];
   allowed_countries?: string[] | null;
@@ -14676,6 +15576,10 @@ export interface VerificationLevelCreate {
      * @maximum 1
      */
   monitoring_min_score?: number;
+  /** Business levels: the individual level each beneficiary's own KYC runs on. */
+  beneficiary_level_name?: string | null;
+  /** Business levels: roles that must pass their own KYC before the company can be approved. null = ['ubo']; [] = no beneficiary requirement. */
+  required_beneficiary_roles?: ('ubo' | 'director' | 'shareholder' | 'representative')[] | null;
   /** Auto-redact declined, expired and superseded inquiries this many days after they closed. The applicant's current approval is never auto-redacted. */
   retention_days?: number | null;
   /** Route applicants sharing an ID number, email, phone or device with another applicant to review. */
@@ -14720,6 +15624,8 @@ export interface VerificationLevelRead {
   review_sla_hours: number | null;
   ongoing_monitoring_enabled: boolean;
   monitoring_min_score: number;
+  beneficiary_level_name: string | null;
+  required_beneficiary_roles: string[] | null;
   created_at: string;
 }
 
@@ -14731,9 +15637,83 @@ export interface Verify2FARequest {
   code: string;
 }
 
+export interface VerifyCredentialRequest {
+  /**
+     * Compact VC-JWT presented by the holder
+     * @minLength 20
+     * @maxLength 64000
+     */
+  vc_jwt: string;
+  expected_holder_did?: string | null;
+  expected_type?: string | null;
+}
+
 export interface VerifyEmailRequest {
   email: string;
   token: string;
+}
+
+/**
+ * What the agent confirmed on the call. Every item must be true for the step to pass.
+ */
+export interface VideoChecklist {
+  identity_document_shown: boolean;
+  document_security_features_checked: boolean;
+  face_matches_document: boolean;
+  liveness_confirmed: boolean;
+  recording_consent_given: boolean;
+  no_third_party_present: boolean;
+}
+
+/**
+ * A short-lived token for one participant of one call. Never put it in a URL; pass it to the SDK.
+ */
+export interface VideoJoinTokenRead {
+  room_url: string;
+  token: string;
+  expires_at: string;
+}
+
+export interface VideoSessionBook {
+  /** Slot start; between 5 minutes and 30 days ahead, before the inquiry expires. */
+  scheduled_at: string;
+}
+
+export interface VideoSessionComplete {
+  checklist: VideoChecklist;
+  /**
+     * Ignored: the recording reference now comes from the provider's recording webhook.
+     * @deprecated
+     */
+  recording_ref?: string | null;
+  /** Saved as an analyst note on the inquiry. */
+  notes?: string | null;
+}
+
+export type VideoSessionReadChecklist = { [key: string]: unknown } | null;
+
+export interface VideoSessionRead {
+  id: string;
+  inquiry_id: string;
+  status: string;
+  scheduled_at: string;
+  booked_by: string;
+  provider: string | null;
+  agent_join_url: string | null;
+  agent_user_id: string | null;
+  started_at: string | null;
+  ended_at: string | null;
+  checklist: VideoSessionReadChecklist;
+  outcome: string | null;
+  recording_ref: string | null;
+  created_at: string;
+  agent_joined_at?: string | null;
+  applicant_joined_at?: string | null;
+  applicant_left_at?: string | null;
+  provider_ended_at?: string | null;
+  recording_status?: string | null;
+  recording_deleted_at?: string | null;
+  room_deleted_at?: string | null;
 }
 
 export type VoiceAuthAssessmentRequestEventType = typeof VoiceAuthAssessmentRequestEventType[keyof typeof VoiceAuthAssessmentRequestEventType];
@@ -14954,8 +15934,106 @@ export interface WalletRiskResponse {
   action: string;
 }
 
+export type WalletStatusResponseStatus = typeof WalletStatusResponseStatus[keyof typeof WalletStatusResponseStatus];
+
+
+export const WalletStatusResponseStatus = {
+  suspended: 'suspended',
+  revoked: 'revoked',
+} as const;
+
+export interface WalletStatusResponse {
+  status: WalletStatusResponseStatus;
+  wallet_id: string;
+}
+
 export interface WalletSuspendRequest {
   reason: string;
+}
+
+export interface WatchRead {
+  id: string;
+  chain: string;
+  address: string;
+  purpose: string;
+  reference: string | null;
+  status: string;
+  alert_on_band: string;
+  last_risk_band: string | null;
+  last_risk_score: number | null;
+  last_screening_id: string | null;
+  last_checked_at: string | null;
+  last_alert_id: string | null;
+  created_at: string;
+}
+
+export interface WatchCheckResult {
+  watch: WatchRead;
+  previous_band: string | null;
+  alerted: boolean;
+}
+
+export type WatchCreatePurpose = typeof WatchCreatePurpose[keyof typeof WatchCreatePurpose];
+
+
+export const WatchCreatePurpose = {
+  customer_withdrawal: 'customer_withdrawal',
+  customer_deposit: 'customer_deposit',
+  counterparty: 'counterparty',
+  investigation: 'investigation',
+  other: 'other',
+} as const;
+
+export type WatchCreateAlertOnBand = typeof WatchCreateAlertOnBand[keyof typeof WatchCreateAlertOnBand];
+
+
+export const WatchCreateAlertOnBand = {
+  medium: 'medium',
+  high: 'high',
+  severe: 'severe',
+} as const;
+
+export interface WatchCreate {
+  chain: string;
+  /**
+     * @minLength 10
+     * @maxLength 128
+     */
+  address: string;
+  purpose?: WatchCreatePurpose;
+  /** Your customer or wallet reference. */
+  reference?: string | null;
+  alert_on_band?: WatchCreateAlertOnBand;
+}
+
+export interface WatchPage {
+  total: number;
+  limit: number;
+  offset: number;
+  items: WatchRead[];
+}
+
+export type WatchUpdateStatus = typeof WatchUpdateStatus[keyof typeof WatchUpdateStatus] | null;
+
+
+export const WatchUpdateStatus = {
+  active: 'active',
+  paused: 'paused',
+} as const;
+
+export type WatchUpdateAlertOnBand = typeof WatchUpdateAlertOnBand[keyof typeof WatchUpdateAlertOnBand] | null;
+
+
+export const WatchUpdateAlertOnBand = {
+  medium: 'medium',
+  high: 'high',
+  severe: 'severe',
+} as const;
+
+export interface WatchUpdate {
+  status?: WatchUpdateStatus;
+  alert_on_band?: WatchUpdateAlertOnBand;
+  reference?: string | null;
 }
 
 export interface WatchlistRead {
@@ -15319,25 +16397,23 @@ limit?: number;
 
 export type SubmitContactFormApiV1ContentContactPost201 = { [key: string]: unknown };
 
-export type GetPublicPricingPlansApiV1PricingPlansGet200 = { [key: string]: unknown };
+export type LogoutApiV1AuthLogoutPost200 = {[key: string]: string};
 
-export type LogoutApiV1AuthLogoutPost200 = { [key: string]: unknown };
+export type ForgotPasswordApiV1AuthForgotPasswordPost200 = {[key: string]: string};
 
-export type ForgotPasswordApiV1AuthForgotPasswordPost200 = { [key: string]: unknown };
+export type ResetPasswordEndpointApiV1AuthResetPasswordPost200 = {[key: string]: string};
 
-export type ResetPasswordEndpointApiV1AuthResetPasswordPost200 = { [key: string]: unknown };
+export type VerifyEmailEndpointApiV1AuthVerifyEmailPost200 = {[key: string]: string};
 
-export type VerifyEmailEndpointApiV1AuthVerifyEmailPost200 = { [key: string]: unknown };
+export type ResendVerifyEmailApiV1AuthResendVerifyEmailPost200 = {[key: string]: string};
 
-export type ResendVerifyEmailApiV1AuthResendVerifyEmailPost200 = { [key: string]: unknown };
-
-export type Confirm2faApiV1AuthConfirm2faPost200 = { [key: string]: unknown };
+export type Confirm2faApiV1AuthConfirm2faPost200 = {[key: string]: string};
 
 export type IdentityJwksApiV1IdentityWellKnownJwksJsonGet200Item = { [key: string]: unknown };
 
 export type IdentityJwksApiV1IdentityWellKnownJwksJsonGet200 = {[key: string]: IdentityJwksApiV1IdentityWellKnownJwksJsonGet200Item[]};
 
-export type CentralLogoutApiV1IdentityLogoutPost200 = { [key: string]: unknown };
+export type CentralLogoutApiV1IdentityLogoutPost200 = {[key: string]: string};
 
 export type CentralVerifyEmailApiV1IdentityVerifyEmailPost200 = {[key: string]: string};
 
@@ -15589,8 +16665,6 @@ days?: number;
  */
 organization_id?: string | null;
 };
-
-export type GetFraudRuleMetricsSummaryApiV1FraudRulesMetricsSummaryGet200 = { [key: string]: unknown };
 
 export type GetNoisyFraudRulesApiV1FraudRulesNoisyGetParams = {
 days?: number;
@@ -16081,6 +17155,13 @@ organization_id?: string | null;
 
 export type GetDocumentSignedUrlApiV1DocumentUploadsDocumentIdSignedUrlGetParams = {
 expires_in_seconds?: number | null;
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type DownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetParams = {
 /**
  * Required when caller is super_admin
  */
@@ -18874,6 +19955,8 @@ export type RecordProvisioningEventApiV1NfcWalletsProvisioningEventsPostParams =
 organization_id?: string | null;
 };
 
+export type RecordProvisioningEventApiV1NfcWalletsProvisioningEventsPost201 = { [key: string]: unknown };
+
 export type GetWalletRiskApiV1NfcWalletsIdRiskGetParams = {
 /**
  * Required when caller is super_admin
@@ -20062,8 +21145,6 @@ export type DismissScreeningApiV1PlatformAdminScreeningMatchIdDismissPost200 = {
 
 export type EscalateScreeningApiV1PlatformAdminScreeningMatchIdEscalatePost200 = { [key: string]: unknown };
 
-export type SyncWatchlistsApiV1PlatformAdminWatchlistsSyncPost200 = { [key: string]: unknown };
-
 export type GetSanctionsApiV1PlatformAdminSanctionsGet200 = { [key: string]: unknown };
 
 export type GetFeatureUsageApiV1PlatformMonitoringFeaturesUsageGetParams = {
@@ -20295,16 +21376,12 @@ paid_to?: string | null;
 
 export type GetOrganizationUsageApiV1PlatformOrganizationsOrganizationIdUsageGet200 = { [key: string]: unknown };
 
-export type RecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostBody = { [key: string]: unknown };
-
 export type RecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPost200 = { [key: string]: unknown };
 
 export type CheckQuotaApiV1PlatformOrganizationsOrganizationIdUsageCheckQuotaPostParams = {
 feature_key?: string | null;
 quantity?: number;
 };
-
-export type CheckQuotaApiV1PlatformOrganizationsOrganizationIdUsageCheckQuotaPost200 = { [key: string]: unknown };
 
 export type ListNotificationsApiV1PlatformNotificationsGetParams = {
 /**
@@ -20507,10 +21584,6 @@ limit?: number | null;
 offset?: number | null;
 };
 
-export type TriggerSyncApiV1PlatformSanctionsListsListIdSyncPostParams = {
-inline?: boolean;
-};
-
 export type ListSyncRunsApiV1PlatformSanctionsListsListIdRunsGetParams = {
 /**
  * @minimum 1
@@ -20659,6 +21732,34 @@ export type DeactivateLevelApiV1VerificationLevelsLevelIdDeactivatePostParams = 
 organization_id?: string | null;
 };
 
+export type ListReviewersApiV1VerificationReviewersGetParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type ListApiVersionsApiV1VerificationApiVersionsGetParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type PinApiVersionApiV1VerificationApiVersionPutParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type ListRejectLabelsApiV1VerificationRejectLabelsGetParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
 export type CreateInquiryApiV1VerificationInquiriesPostParams = {
 /**
  * Required when caller is super_admin
@@ -20784,6 +21885,94 @@ export type RejectProposedDecisionApiV1VerificationInquiriesInquiryIdReviewRejec
 organization_id?: string | null;
 };
 
+export type ListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetParams = {
+/**
+ * Include names/emails (requires onboarding:write; audited).
+ */
+include_pii?: boolean;
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type AddBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type RemoveBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type LinkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type StartBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type ListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type BookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type StartVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type AgentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type CompleteVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type CancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type NoShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
 export type AssignInquiryApiV1VerificationInquiriesInquiryIdAssignPostParams = {
 /**
  * Required when caller is super_admin
@@ -20834,6 +22023,13 @@ organization_id?: string | null;
 };
 
 export type EvaluateProofOfAddressApiV1VerificationInquiriesInquiryIdProofOfAddressPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type RevokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostParams = {
 /**
  * Required when caller is super_admin
  */
@@ -20996,6 +22192,10 @@ export type MatchListsApiV1VerificationListsMatchPostParams = {
  * Required when caller is super_admin
  */
 organization_id?: string | null;
+};
+
+export type UploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostBody = {
+  file: Blob;
 };
 
 export type ListThresholdsApiV1TravelRuleThresholdsGetParams = {
@@ -21294,6 +22494,425 @@ export type SyncTransferApiV1TravelRuleTransfersTransferIdSyncPostParams = {
 organization_id?: string | null;
 };
 
+export type GetOverviewApiV1CryptoOverviewGetParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type GetOverviewApiV1CryptoOverviewGet200 = { [key: string]: unknown };
+
+export type ScreenApiV1CryptoScreenPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type ScreenBatchApiV1CryptoScreenBatchPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type ListScreeningsApiV1CryptoScreeningsGetParams = {
+chain?: string | null;
+address?: string | null;
+risk_band?: string | null;
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+/**
+ * @minimum 0
+ * @maximum 100000
+ */
+offset?: number;
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type GetScreeningApiV1CryptoScreeningsScreeningIdGetParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type AddressProfileApiV1CryptoAddressesChainAddressGetParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type AddressProfileApiV1CryptoAddressesChainAddressGet200 = { [key: string]: unknown };
+
+export type RefreshAddressApiV1CryptoAddressesChainAddressRefreshPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type RefreshAddressApiV1CryptoAddressesChainAddressRefreshPost200 = { [key: string]: unknown };
+
+export type TraceAddressApiV1CryptoAddressesChainAddressTraceGetParams = {
+/**
+ * @pattern ^(forward|backward|both)$
+ */
+direction?: string;
+/**
+ * @minimum 1
+ * @maximum 6
+ */
+depth?: number;
+fetch?: boolean;
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type TraceAddressApiV1CryptoAddressesChainAddressTraceGet200 = { [key: string]: unknown };
+
+export type CheckContractApiV1CryptoContractsCheckPost200 = { [key: string]: unknown };
+
+export type ListLabelsApiV1CryptoLabelsGetParams = {
+chain?: string | null;
+category?: string | null;
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+/**
+ * @minimum 0
+ * @maximum 100000
+ */
+offset?: number;
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type CreateLabelApiV1CryptoLabelsPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type UpdateLabelApiV1CryptoLabelsLabelIdPatchParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type ShareLabelApiV1CryptoLabelsLabelIdSharePostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type ListReportsApiV1CryptoReportsGetParams = {
+status?: string | null;
+typology?: string | null;
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+/**
+ * @minimum 0
+ * @maximum 100000
+ */
+offset?: number;
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type CreateReportApiV1CryptoReportsPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type GetReportApiV1CryptoReportsReportIdGetParams = {
+/**
+ * Include the narrative (crypto:write; audited).
+ */
+include_pii?: boolean;
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type UpdateReportApiV1CryptoReportsReportIdPatchParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type ListInvestigationsApiV1CryptoInvestigationsGetParams = {
+status?: string | null;
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+/**
+ * @minimum 0
+ * @maximum 100000
+ */
+offset?: number;
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type CreateInvestigationApiV1CryptoInvestigationsPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type GetInvestigationApiV1CryptoInvestigationsInvestigationIdGetParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type UpdateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type AddInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type RemoveInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type GetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type CreateContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type ListContactRequestsApiV1CryptoContactRequestsGetParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type RespondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type GetPolicyApiV1CryptoPolicyGetParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type UpdatePolicyApiV1CryptoPolicyPutParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type ListWatchesApiV1CryptoWatchlistGetParams = {
+status?: string | null;
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+/**
+ * @minimum 0
+ * @maximum 100000
+ */
+offset?: number;
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type CreateWatchApiV1CryptoWatchlistPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type UpdateWatchApiV1CryptoWatchlistWatchIdPatchParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type DeleteWatchApiV1CryptoWatchlistWatchIdDeleteParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type CheckWatchApiV1CryptoWatchlistWatchIdCheckPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type ListServiceAddressesApiV1CryptoServiceAddressesGetParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type DeclareServiceAddressApiV1CryptoServiceAddressesPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type RemoveServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type ListFreezeRequestsApiV1CryptoFreezeRequestsGetParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type CreateFreezeRequestApiV1CryptoFreezeRequestsPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type RespondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type ListCrossChainLinksApiV1CryptoCrossChainLinksGetParams = {
+investigation_id?: string | null;
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type CreateCrossChainLinkApiV1CryptoCrossChainLinksPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type DeleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type GetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type GetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet200 = { [key: string]: unknown };
+
+export type ListGlobalLabelsApiV1PlatformCryptoLabelsGetParams = {
+chain?: string | null;
+category?: string | null;
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+/**
+ * @minimum 0
+ * @maximum 100000
+ */
+offset?: number;
+};
+
+export type ListShareProposalsApiV1PlatformCryptoShareProposalsGetParams = {
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+/**
+ * @minimum 0
+ * @maximum 100000
+ */
+offset?: number;
+};
+
+export type ListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetParams = {
+unverified?: boolean;
+};
+
 export type SearchPersonApiV1AdverseMediaSearchPersonPostParams = {
 /**
  * Required when caller is super_admin
@@ -21508,16 +23127,12 @@ export type GetPlanApiV1BillingCurrentPlanGetParams = {
 organization_id?: string | null;
 };
 
-export type GetPlanApiV1BillingCurrentPlanGet200 = { [key: string]: unknown };
-
 export type GetBillingUsageApiV1BillingUsageGetParams = {
 /**
  * Required when caller is super_admin
  */
 organization_id?: string | null;
 };
-
-export type GetBillingUsageApiV1BillingUsageGet200Item = { [key: string]: unknown };
 
 export type PostCheckQuotaApiV1BillingCheckQuotaPostParams = {
 /**
@@ -21529,6 +23144,8 @@ organization_id?: string | null;
 export type PostCheckQuotaApiV1BillingCheckQuotaPost200 = { [key: string]: unknown };
 
 export type StripeWebhookApiV1WebhooksStripePost200 = {[key: string]: string};
+
+export type VideoProviderWebhookApiV1WebhooksVideoProviderPost200 = {[key: string]: string};
 
 export type IngestLoginEventApiV1AtoLoginEventPostParams = {
 /**
@@ -21825,6 +23442,27 @@ credential_type?: string | null;
  */
 limit?: number;
 offset?: number;
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type VerifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type GetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetParams = {
+/**
+ * Required when caller is super_admin
+ */
+organization_id?: string | null;
+};
+
+export type PutCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutParams = {
 /**
  * Required when caller is super_admin
  */
@@ -24184,11 +25822,11 @@ organization_id?: string | null;
 
 export type GetCheckoutSessionRiskApiV1CheckoutSessionsSessionIdRiskGet200 = { [key: string]: unknown };
 
-export type PlatformLogoutApiV1PlatformAuthLogoutPost200 = { [key: string]: unknown };
+export type PlatformLogoutApiV1PlatformAuthLogoutPost200 = {[key: string]: string};
 
-export type PlatformForgotPasswordApiV1PlatformAuthForgotPasswordPost200 = { [key: string]: unknown };
+export type PlatformForgotPasswordApiV1PlatformAuthForgotPasswordPost200 = {[key: string]: string};
 
-export type PlatformResetPasswordApiV1PlatformAuthResetPasswordPost200 = { [key: string]: unknown };
+export type PlatformResetPasswordApiV1PlatformAuthResetPasswordPost200 = {[key: string]: string};
 
 export type ListTicketsApiV1SupportTicketsGetParams = {
 status?: string | null;
@@ -24719,8 +26357,6 @@ offset?: number;
  */
 organization_id?: string | null;
 };
-
-export type ListAnomaliesApiV1AnomaliesGet200 = { [key: string]: unknown };
 
 export type ListIncidentsApiV1IncidentsGetParams = {
 /**
@@ -26405,7 +28041,7 @@ export const useSubmitContactFormApiV1ContentContactPost = <TError = ErrorRespon
     }
 
 export type getPublicPricingPlansApiV1PricingPlansGetResponse200 = {
-  data: GetPublicPricingPlansApiV1PricingPlansGet200
+  data: PublicPricingPlans
   status: 200
 }
 
@@ -26462,7 +28098,7 @@ export const getGetPublicPricingPlansApiV1PricingPlansGetUrl = () => {
 }
 
 /**
- * Retrieve available subscription plans for the public website.
+ * Active subscription plans for the public website, as configured in the control plane.
  * @summary Get public pricing plans
  */
 export const getPublicPricingPlansApiV1PricingPlansGet = async ( options?: Parameters<typeof customInstance>[1]): Promise<getPublicPricingPlansApiV1PricingPlansGetResponse> => {
@@ -32633,7 +34269,7 @@ export function useGetFraudRuleMetricsApiV1FraudRulesRuleIdMetricsGet<TData = Aw
 
 
 export type getFraudRuleMetricsSummaryApiV1FraudRulesMetricsSummaryGetResponse200 = {
-  data: GetFraudRuleMetricsSummaryApiV1FraudRulesMetricsSummaryGet200
+  data: FraudRuleMetricsSummary
   status: 200
 }
 
@@ -41391,6 +43027,172 @@ export function useGetDocumentSignedUrlApiV1DocumentUploadsDocumentIdSignedUrlGe
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetDocumentSignedUrlApiV1DocumentUploadsDocumentIdSignedUrlGetQueryOptions(documentId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponseSuccess = (downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse200) & {
+  headers: Headers;
+};
+export type downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponseError = (downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse400 | downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse401 | downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse403 | downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse404 | downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse409 | downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse422 | downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse429) & {
+  headers: Headers;
+};
+
+export type downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse = (downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponseSuccess | downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponseError)
+
+export const getDownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetUrl = (documentId: string,
+    params?: DownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/document-uploads/${documentId}/content?${stringifiedParams}` : `/api/v1/document-uploads/${documentId}/content`
+}
+
+/**
+ * Streams the file to an authorized user of the organization. Used where the storage backend can't issue signed URLs (e.g. local storage). Every download is audited.
+ * @summary Download a document's content
+ */
+export const downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet = async (documentId: string,
+    params?: DownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetParams, options?: Parameters<typeof customInstance>[1]): Promise<downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse> => {
+
+  return customInstance<downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetResponse>(getDownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetUrl(documentId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetQueryKey = (documentId: string,
+    params?: DownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetParams,) => {
+    return [
+    `/api/v1/document-uploads/${documentId}/content`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getDownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetQueryOptions = <TData = Awaited<ReturnType<typeof downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet>>, TError = ErrorResponse>(documentId: string,
+    params?: DownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetQueryKey(documentId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet>>> = ({ signal }) => downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet(documentId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: documentId !== null && documentId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetQueryResult = NonNullable<Awaited<ReturnType<typeof downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet>>>
+export type DownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetQueryError = ErrorResponse
+
+
+export function useDownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet<TData = Awaited<ReturnType<typeof downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet>>, TError = ErrorResponse>(
+ documentId: string,
+    params: undefined |  DownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet>>,
+          TError,
+          Awaited<ReturnType<typeof downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet<TData = Awaited<ReturnType<typeof downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet>>, TError = ErrorResponse>(
+ documentId: string,
+    params?: DownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet>>,
+          TError,
+          Awaited<ReturnType<typeof downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet<TData = Awaited<ReturnType<typeof downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet>>, TError = ErrorResponse>(
+ documentId: string,
+    params?: DownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Download a document's content
+ */
+
+export function useDownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet<TData = Awaited<ReturnType<typeof downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet>>, TError = ErrorResponse>(
+ documentId: string,
+    params?: DownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadDocumentContentApiV1DocumentUploadsDocumentIdContentGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadDocumentContentApiV1DocumentUploadsDocumentIdContentGetQueryOptions(documentId,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -53884,9 +55686,9 @@ export function useListScreeningJobsApiV1ScreeningJobsGet<TData = Awaited<Return
 
 
 
-export type syncOfacApiV1ScreeningSyncOfacPostResponse200 = {
-  data: SyncRunResponse
-  status: 200
+export type syncOfacApiV1ScreeningSyncOfacPostResponse202 = {
+  data: SanctionsSyncQueued
+  status: 202
 }
 
 export type syncOfacApiV1ScreeningSyncOfacPostResponse400 = {
@@ -53924,10 +55726,15 @@ export type syncOfacApiV1ScreeningSyncOfacPostResponse429 = {
   status: 429
 }
 
-export type syncOfacApiV1ScreeningSyncOfacPostResponseSuccess = (syncOfacApiV1ScreeningSyncOfacPostResponse200) & {
+export type syncOfacApiV1ScreeningSyncOfacPostResponse503 = {
+  data: void
+  status: 503
+}
+
+export type syncOfacApiV1ScreeningSyncOfacPostResponseSuccess = (syncOfacApiV1ScreeningSyncOfacPostResponse202) & {
   headers: Headers;
 };
-export type syncOfacApiV1ScreeningSyncOfacPostResponseError = (syncOfacApiV1ScreeningSyncOfacPostResponse400 | syncOfacApiV1ScreeningSyncOfacPostResponse401 | syncOfacApiV1ScreeningSyncOfacPostResponse403 | syncOfacApiV1ScreeningSyncOfacPostResponse404 | syncOfacApiV1ScreeningSyncOfacPostResponse409 | syncOfacApiV1ScreeningSyncOfacPostResponse422 | syncOfacApiV1ScreeningSyncOfacPostResponse429) & {
+export type syncOfacApiV1ScreeningSyncOfacPostResponseError = (syncOfacApiV1ScreeningSyncOfacPostResponse400 | syncOfacApiV1ScreeningSyncOfacPostResponse401 | syncOfacApiV1ScreeningSyncOfacPostResponse403 | syncOfacApiV1ScreeningSyncOfacPostResponse404 | syncOfacApiV1ScreeningSyncOfacPostResponse409 | syncOfacApiV1ScreeningSyncOfacPostResponse422 | syncOfacApiV1ScreeningSyncOfacPostResponse429 | syncOfacApiV1ScreeningSyncOfacPostResponse503) & {
   headers: Headers;
 };
 
@@ -53942,7 +55749,7 @@ export const getSyncOfacApiV1ScreeningSyncOfacPostUrl = () => {
 }
 
 /**
- * @summary Sync OFAC SDN list
+ * @summary Queue an OFAC SDN list sync
  */
 export const syncOfacApiV1ScreeningSyncOfacPost = async ( options?: Parameters<typeof customInstance>[1]): Promise<syncOfacApiV1ScreeningSyncOfacPostResponse> => {
 
@@ -53959,7 +55766,7 @@ export const syncOfacApiV1ScreeningSyncOfacPost = async ( options?: Parameters<t
 
 
 
-export const getSyncOfacApiV1ScreeningSyncOfacPostMutationOptions = <TError = ErrorResponse,
+export const getSyncOfacApiV1ScreeningSyncOfacPostMutationOptions = <TError = ErrorResponse | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncOfacApiV1ScreeningSyncOfacPost>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof syncOfacApiV1ScreeningSyncOfacPost>>, TError,void, TContext> => {
 
@@ -53988,12 +55795,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type SyncOfacApiV1ScreeningSyncOfacPostMutationResult = NonNullable<Awaited<ReturnType<typeof syncOfacApiV1ScreeningSyncOfacPost>>>
 
-    export type SyncOfacApiV1ScreeningSyncOfacPostMutationError = ErrorResponse
+    export type SyncOfacApiV1ScreeningSyncOfacPostMutationError = ErrorResponse | void
 
     /**
- * @summary Sync OFAC SDN list
+ * @summary Queue an OFAC SDN list sync
  */
-export const useSyncOfacApiV1ScreeningSyncOfacPost = <TError = ErrorResponse,
+export const useSyncOfacApiV1ScreeningSyncOfacPost = <TError = ErrorResponse | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncOfacApiV1ScreeningSyncOfacPost>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof syncOfacApiV1ScreeningSyncOfacPost>>,
@@ -54004,9 +55811,9 @@ export const useSyncOfacApiV1ScreeningSyncOfacPost = <TError = ErrorResponse,
       return useMutation(getSyncOfacApiV1ScreeningSyncOfacPostMutationOptions(options), queryClient);
     }
 
-export type syncUnApiV1ScreeningSyncUnPostResponse200 = {
-  data: SyncRunResponse
-  status: 200
+export type syncUnApiV1ScreeningSyncUnPostResponse202 = {
+  data: SanctionsSyncQueued
+  status: 202
 }
 
 export type syncUnApiV1ScreeningSyncUnPostResponse400 = {
@@ -54044,10 +55851,15 @@ export type syncUnApiV1ScreeningSyncUnPostResponse429 = {
   status: 429
 }
 
-export type syncUnApiV1ScreeningSyncUnPostResponseSuccess = (syncUnApiV1ScreeningSyncUnPostResponse200) & {
+export type syncUnApiV1ScreeningSyncUnPostResponse503 = {
+  data: void
+  status: 503
+}
+
+export type syncUnApiV1ScreeningSyncUnPostResponseSuccess = (syncUnApiV1ScreeningSyncUnPostResponse202) & {
   headers: Headers;
 };
-export type syncUnApiV1ScreeningSyncUnPostResponseError = (syncUnApiV1ScreeningSyncUnPostResponse400 | syncUnApiV1ScreeningSyncUnPostResponse401 | syncUnApiV1ScreeningSyncUnPostResponse403 | syncUnApiV1ScreeningSyncUnPostResponse404 | syncUnApiV1ScreeningSyncUnPostResponse409 | syncUnApiV1ScreeningSyncUnPostResponse422 | syncUnApiV1ScreeningSyncUnPostResponse429) & {
+export type syncUnApiV1ScreeningSyncUnPostResponseError = (syncUnApiV1ScreeningSyncUnPostResponse400 | syncUnApiV1ScreeningSyncUnPostResponse401 | syncUnApiV1ScreeningSyncUnPostResponse403 | syncUnApiV1ScreeningSyncUnPostResponse404 | syncUnApiV1ScreeningSyncUnPostResponse409 | syncUnApiV1ScreeningSyncUnPostResponse422 | syncUnApiV1ScreeningSyncUnPostResponse429 | syncUnApiV1ScreeningSyncUnPostResponse503) & {
   headers: Headers;
 };
 
@@ -54062,7 +55874,7 @@ export const getSyncUnApiV1ScreeningSyncUnPostUrl = () => {
 }
 
 /**
- * @summary Sync UN consolidated list
+ * @summary Queue a UN consolidated list sync
  */
 export const syncUnApiV1ScreeningSyncUnPost = async ( options?: Parameters<typeof customInstance>[1]): Promise<syncUnApiV1ScreeningSyncUnPostResponse> => {
 
@@ -54079,7 +55891,7 @@ export const syncUnApiV1ScreeningSyncUnPost = async ( options?: Parameters<typeo
 
 
 
-export const getSyncUnApiV1ScreeningSyncUnPostMutationOptions = <TError = ErrorResponse,
+export const getSyncUnApiV1ScreeningSyncUnPostMutationOptions = <TError = ErrorResponse | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncUnApiV1ScreeningSyncUnPost>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof syncUnApiV1ScreeningSyncUnPost>>, TError,void, TContext> => {
 
@@ -54108,12 +55920,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type SyncUnApiV1ScreeningSyncUnPostMutationResult = NonNullable<Awaited<ReturnType<typeof syncUnApiV1ScreeningSyncUnPost>>>
 
-    export type SyncUnApiV1ScreeningSyncUnPostMutationError = ErrorResponse
+    export type SyncUnApiV1ScreeningSyncUnPostMutationError = ErrorResponse | void
 
     /**
- * @summary Sync UN consolidated list
+ * @summary Queue a UN consolidated list sync
  */
-export const useSyncUnApiV1ScreeningSyncUnPost = <TError = ErrorResponse,
+export const useSyncUnApiV1ScreeningSyncUnPost = <TError = ErrorResponse | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncUnApiV1ScreeningSyncUnPost>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof syncUnApiV1ScreeningSyncUnPost>>,
@@ -54124,9 +55936,9 @@ export const useSyncUnApiV1ScreeningSyncUnPost = <TError = ErrorResponse,
       return useMutation(getSyncUnApiV1ScreeningSyncUnPostMutationOptions(options), queryClient);
     }
 
-export type syncEuApiV1ScreeningSyncEuPostResponse200 = {
-  data: SyncRunResponse
-  status: 200
+export type syncEuApiV1ScreeningSyncEuPostResponse202 = {
+  data: SanctionsSyncQueued
+  status: 202
 }
 
 export type syncEuApiV1ScreeningSyncEuPostResponse400 = {
@@ -54164,10 +55976,15 @@ export type syncEuApiV1ScreeningSyncEuPostResponse429 = {
   status: 429
 }
 
-export type syncEuApiV1ScreeningSyncEuPostResponseSuccess = (syncEuApiV1ScreeningSyncEuPostResponse200) & {
+export type syncEuApiV1ScreeningSyncEuPostResponse503 = {
+  data: void
+  status: 503
+}
+
+export type syncEuApiV1ScreeningSyncEuPostResponseSuccess = (syncEuApiV1ScreeningSyncEuPostResponse202) & {
   headers: Headers;
 };
-export type syncEuApiV1ScreeningSyncEuPostResponseError = (syncEuApiV1ScreeningSyncEuPostResponse400 | syncEuApiV1ScreeningSyncEuPostResponse401 | syncEuApiV1ScreeningSyncEuPostResponse403 | syncEuApiV1ScreeningSyncEuPostResponse404 | syncEuApiV1ScreeningSyncEuPostResponse409 | syncEuApiV1ScreeningSyncEuPostResponse422 | syncEuApiV1ScreeningSyncEuPostResponse429) & {
+export type syncEuApiV1ScreeningSyncEuPostResponseError = (syncEuApiV1ScreeningSyncEuPostResponse400 | syncEuApiV1ScreeningSyncEuPostResponse401 | syncEuApiV1ScreeningSyncEuPostResponse403 | syncEuApiV1ScreeningSyncEuPostResponse404 | syncEuApiV1ScreeningSyncEuPostResponse409 | syncEuApiV1ScreeningSyncEuPostResponse422 | syncEuApiV1ScreeningSyncEuPostResponse429 | syncEuApiV1ScreeningSyncEuPostResponse503) & {
   headers: Headers;
 };
 
@@ -54182,7 +55999,7 @@ export const getSyncEuApiV1ScreeningSyncEuPostUrl = () => {
 }
 
 /**
- * @summary Sync EU CFSL list
+ * @summary Queue an EU CFSL list sync
  */
 export const syncEuApiV1ScreeningSyncEuPost = async ( options?: Parameters<typeof customInstance>[1]): Promise<syncEuApiV1ScreeningSyncEuPostResponse> => {
 
@@ -54199,7 +56016,7 @@ export const syncEuApiV1ScreeningSyncEuPost = async ( options?: Parameters<typeo
 
 
 
-export const getSyncEuApiV1ScreeningSyncEuPostMutationOptions = <TError = ErrorResponse,
+export const getSyncEuApiV1ScreeningSyncEuPostMutationOptions = <TError = ErrorResponse | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncEuApiV1ScreeningSyncEuPost>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof syncEuApiV1ScreeningSyncEuPost>>, TError,void, TContext> => {
 
@@ -54228,12 +56045,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type SyncEuApiV1ScreeningSyncEuPostMutationResult = NonNullable<Awaited<ReturnType<typeof syncEuApiV1ScreeningSyncEuPost>>>
 
-    export type SyncEuApiV1ScreeningSyncEuPostMutationError = ErrorResponse
+    export type SyncEuApiV1ScreeningSyncEuPostMutationError = ErrorResponse | void
 
     /**
- * @summary Sync EU CFSL list
+ * @summary Queue an EU CFSL list sync
  */
-export const useSyncEuApiV1ScreeningSyncEuPost = <TError = ErrorResponse,
+export const useSyncEuApiV1ScreeningSyncEuPost = <TError = ErrorResponse | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncEuApiV1ScreeningSyncEuPost>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof syncEuApiV1ScreeningSyncEuPost>>,
@@ -54244,9 +56061,9 @@ export const useSyncEuApiV1ScreeningSyncEuPost = <TError = ErrorResponse,
       return useMutation(getSyncEuApiV1ScreeningSyncEuPostMutationOptions(options), queryClient);
     }
 
-export type syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse200 = {
-  data: SyncRunResponse
-  status: 200
+export type syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse202 = {
+  data: SanctionsSyncQueued
+  status: 202
 }
 
 export type syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse400 = {
@@ -54284,10 +56101,15 @@ export type syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse429 = {
   status: 429
 }
 
-export type syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponseSuccess = (syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse200) & {
+export type syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse503 = {
+  data: void
+  status: 503
+}
+
+export type syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponseSuccess = (syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse202) & {
   headers: Headers;
 };
-export type syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponseError = (syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse400 | syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse401 | syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse403 | syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse404 | syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse409 | syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse422 | syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse429) & {
+export type syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponseError = (syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse400 | syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse401 | syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse403 | syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse404 | syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse409 | syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse422 | syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse429 | syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse503) & {
   headers: Headers;
 };
 
@@ -54302,7 +56124,7 @@ export const getSyncUkOfsiApiV1ScreeningSyncUkOfsiPostUrl = () => {
 }
 
 /**
- * @summary Sync UK OFSI/HMT list
+ * @summary Queue a UK OFSI/HMT list sync
  */
 export const syncUkOfsiApiV1ScreeningSyncUkOfsiPost = async ( options?: Parameters<typeof customInstance>[1]): Promise<syncUkOfsiApiV1ScreeningSyncUkOfsiPostResponse> => {
 
@@ -54319,7 +56141,7 @@ export const syncUkOfsiApiV1ScreeningSyncUkOfsiPost = async ( options?: Paramete
 
 
 
-export const getSyncUkOfsiApiV1ScreeningSyncUkOfsiPostMutationOptions = <TError = ErrorResponse,
+export const getSyncUkOfsiApiV1ScreeningSyncUkOfsiPostMutationOptions = <TError = ErrorResponse | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncUkOfsiApiV1ScreeningSyncUkOfsiPost>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof syncUkOfsiApiV1ScreeningSyncUkOfsiPost>>, TError,void, TContext> => {
 
@@ -54348,12 +56170,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type SyncUkOfsiApiV1ScreeningSyncUkOfsiPostMutationResult = NonNullable<Awaited<ReturnType<typeof syncUkOfsiApiV1ScreeningSyncUkOfsiPost>>>
 
-    export type SyncUkOfsiApiV1ScreeningSyncUkOfsiPostMutationError = ErrorResponse
+    export type SyncUkOfsiApiV1ScreeningSyncUkOfsiPostMutationError = ErrorResponse | void
 
     /**
- * @summary Sync UK OFSI/HMT list
+ * @summary Queue a UK OFSI/HMT list sync
  */
-export const useSyncUkOfsiApiV1ScreeningSyncUkOfsiPost = <TError = ErrorResponse,
+export const useSyncUkOfsiApiV1ScreeningSyncUkOfsiPost = <TError = ErrorResponse | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncUkOfsiApiV1ScreeningSyncUkOfsiPost>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof syncUkOfsiApiV1ScreeningSyncUkOfsiPost>>,
@@ -54364,9 +56186,9 @@ export const useSyncUkOfsiApiV1ScreeningSyncUkOfsiPost = <TError = ErrorResponse
       return useMutation(getSyncUkOfsiApiV1ScreeningSyncUkOfsiPostMutationOptions(options), queryClient);
     }
 
-export type syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse200 = {
-  data: SyncRunResponse
-  status: 200
+export type syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse202 = {
+  data: SanctionsSyncQueued
+  status: 202
 }
 
 export type syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse400 = {
@@ -54404,10 +56226,15 @@ export type syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse429 = {
   status: 429
 }
 
-export type syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponseSuccess = (syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse200) & {
+export type syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse503 = {
+  data: void
+  status: 503
+}
+
+export type syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponseSuccess = (syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse202) & {
   headers: Headers;
 };
-export type syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponseError = (syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse400 | syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse401 | syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse403 | syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse404 | syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse409 | syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse422 | syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse429) & {
+export type syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponseError = (syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse400 | syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse401 | syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse403 | syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse404 | syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse409 | syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse422 | syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse429 | syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse503) & {
   headers: Headers;
 };
 
@@ -54422,7 +56249,7 @@ export const getSyncOpensanctionsApiV1ScreeningSyncOpensanctionsPostUrl = () => 
 }
 
 /**
- * @summary Sync OpenSanctions dataset
+ * @summary Queue an OpenSanctions dataset sync
  */
 export const syncOpensanctionsApiV1ScreeningSyncOpensanctionsPost = async ( options?: Parameters<typeof customInstance>[1]): Promise<syncOpensanctionsApiV1ScreeningSyncOpensanctionsPostResponse> => {
 
@@ -54439,7 +56266,7 @@ export const syncOpensanctionsApiV1ScreeningSyncOpensanctionsPost = async ( opti
 
 
 
-export const getSyncOpensanctionsApiV1ScreeningSyncOpensanctionsPostMutationOptions = <TError = ErrorResponse,
+export const getSyncOpensanctionsApiV1ScreeningSyncOpensanctionsPostMutationOptions = <TError = ErrorResponse | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncOpensanctionsApiV1ScreeningSyncOpensanctionsPost>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
 ): UseMutationOptions<Awaited<ReturnType<typeof syncOpensanctionsApiV1ScreeningSyncOpensanctionsPost>>, TError,void, TContext> => {
 
@@ -54468,12 +56295,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type SyncOpensanctionsApiV1ScreeningSyncOpensanctionsPostMutationResult = NonNullable<Awaited<ReturnType<typeof syncOpensanctionsApiV1ScreeningSyncOpensanctionsPost>>>
 
-    export type SyncOpensanctionsApiV1ScreeningSyncOpensanctionsPostMutationError = ErrorResponse
+    export type SyncOpensanctionsApiV1ScreeningSyncOpensanctionsPostMutationError = ErrorResponse | void
 
     /**
- * @summary Sync OpenSanctions dataset
+ * @summary Queue an OpenSanctions dataset sync
  */
-export const useSyncOpensanctionsApiV1ScreeningSyncOpensanctionsPost = <TError = ErrorResponse,
+export const useSyncOpensanctionsApiV1ScreeningSyncOpensanctionsPost = <TError = ErrorResponse | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncOpensanctionsApiV1ScreeningSyncOpensanctionsPost>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof syncOpensanctionsApiV1ScreeningSyncOpensanctionsPost>>,
@@ -54483,6 +56310,156 @@ export const useSyncOpensanctionsApiV1ScreeningSyncOpensanctionsPost = <TError =
       > => {
       return useMutation(getSyncOpensanctionsApiV1ScreeningSyncOpensanctionsPostMutationOptions(options), queryClient);
     }
+
+export type getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse200 = {
+  data: SanctionsSyncRunStatus
+  status: 200
+}
+
+export type getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type getSyncRunApiV1ScreeningSyncRunsRunIdGetResponseSuccess = (getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse200) & {
+  headers: Headers;
+};
+export type getSyncRunApiV1ScreeningSyncRunsRunIdGetResponseError = (getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse400 | getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse401 | getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse403 | getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse404 | getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse409 | getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse422 | getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse429) & {
+  headers: Headers;
+};
+
+export type getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse = (getSyncRunApiV1ScreeningSyncRunsRunIdGetResponseSuccess | getSyncRunApiV1ScreeningSyncRunsRunIdGetResponseError)
+
+export const getGetSyncRunApiV1ScreeningSyncRunsRunIdGetUrl = (runId: string,) => {
+
+
+
+
+  return `/api/v1/screening/sync-runs/${runId}`
+}
+
+/**
+ * @summary Get one sanctions sync run
+ */
+export const getSyncRunApiV1ScreeningSyncRunsRunIdGet = async (runId: string, options?: Parameters<typeof customInstance>[1]): Promise<getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse> => {
+
+  return customInstance<getSyncRunApiV1ScreeningSyncRunsRunIdGetResponse>(getGetSyncRunApiV1ScreeningSyncRunsRunIdGetUrl(runId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSyncRunApiV1ScreeningSyncRunsRunIdGetQueryKey = (runId: string,) => {
+    return [
+    `/api/v1/screening/sync-runs/${runId}`
+    ] as const;
+    }
+
+
+export const getGetSyncRunApiV1ScreeningSyncRunsRunIdGetQueryOptions = <TData = Awaited<ReturnType<typeof getSyncRunApiV1ScreeningSyncRunsRunIdGet>>, TError = ErrorResponse>(runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSyncRunApiV1ScreeningSyncRunsRunIdGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSyncRunApiV1ScreeningSyncRunsRunIdGetQueryKey(runId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSyncRunApiV1ScreeningSyncRunsRunIdGet>>> = ({ signal }) => getSyncRunApiV1ScreeningSyncRunsRunIdGet(runId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: runId !== null && runId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSyncRunApiV1ScreeningSyncRunsRunIdGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSyncRunApiV1ScreeningSyncRunsRunIdGetQueryResult = NonNullable<Awaited<ReturnType<typeof getSyncRunApiV1ScreeningSyncRunsRunIdGet>>>
+export type GetSyncRunApiV1ScreeningSyncRunsRunIdGetQueryError = ErrorResponse
+
+
+export function useGetSyncRunApiV1ScreeningSyncRunsRunIdGet<TData = Awaited<ReturnType<typeof getSyncRunApiV1ScreeningSyncRunsRunIdGet>>, TError = ErrorResponse>(
+ runId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSyncRunApiV1ScreeningSyncRunsRunIdGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSyncRunApiV1ScreeningSyncRunsRunIdGet>>,
+          TError,
+          Awaited<ReturnType<typeof getSyncRunApiV1ScreeningSyncRunsRunIdGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSyncRunApiV1ScreeningSyncRunsRunIdGet<TData = Awaited<ReturnType<typeof getSyncRunApiV1ScreeningSyncRunsRunIdGet>>, TError = ErrorResponse>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSyncRunApiV1ScreeningSyncRunsRunIdGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSyncRunApiV1ScreeningSyncRunsRunIdGet>>,
+          TError,
+          Awaited<ReturnType<typeof getSyncRunApiV1ScreeningSyncRunsRunIdGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSyncRunApiV1ScreeningSyncRunsRunIdGet<TData = Awaited<ReturnType<typeof getSyncRunApiV1ScreeningSyncRunsRunIdGet>>, TError = ErrorResponse>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSyncRunApiV1ScreeningSyncRunsRunIdGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get one sanctions sync run
+ */
+
+export function useGetSyncRunApiV1ScreeningSyncRunsRunIdGet<TData = Awaited<ReturnType<typeof getSyncRunApiV1ScreeningSyncRunsRunIdGet>>, TError = ErrorResponse>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSyncRunApiV1ScreeningSyncRunsRunIdGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSyncRunApiV1ScreeningSyncRunsRunIdGetQueryOptions(runId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type listSyncRunsApiV1ScreeningSyncRunsGetResponse200 = {
   data: PaginatedSyncRunRead
@@ -79450,7 +81427,7 @@ export const useRevokeTokenApiV1NfcTokensIdRevokePost = <TError = ErrorResponse,
     }
 
 export type recordProvisioningEventApiV1NfcWalletsProvisioningEventsPostResponse201 = {
-  data: unknown
+  data: RecordProvisioningEventApiV1NfcWalletsProvisioningEventsPost201
   status: 201
 }
 
@@ -79745,7 +81722,7 @@ export function useGetWalletRiskApiV1NfcWalletsIdRiskGet<TData = Awaited<ReturnT
 
 
 export type suspendWalletApiV1NfcWalletsIdSuspendPostResponse200 = {
-  data: unknown
+  data: WalletStatusResponse
   status: 200
 }
 
@@ -79876,7 +81853,7 @@ export const useSuspendWalletApiV1NfcWalletsIdSuspendPost = <TError = ErrorRespo
     }
 
 export type revokeWalletApiV1NfcWalletsIdRevokePostResponse200 = {
-  data: unknown
+  data: WalletStatusResponse
   status: 200
 }
 
@@ -110286,9 +112263,9 @@ export const useEscalateScreeningApiV1PlatformAdminScreeningMatchIdEscalatePost 
       return useMutation(getEscalateScreeningApiV1PlatformAdminScreeningMatchIdEscalatePostMutationOptions(options), queryClient);
     }
 
-export type syncWatchlistsApiV1PlatformAdminWatchlistsSyncPostResponse200 = {
-  data: SyncWatchlistsApiV1PlatformAdminWatchlistsSyncPost200
-  status: 200
+export type syncWatchlistsApiV1PlatformAdminWatchlistsSyncPostResponse202 = {
+  data: SanctionsSyncQueuedMany
+  status: 202
 }
 
 export type syncWatchlistsApiV1PlatformAdminWatchlistsSyncPostResponse400 = {
@@ -110326,7 +112303,7 @@ export type syncWatchlistsApiV1PlatformAdminWatchlistsSyncPostResponse429 = {
   status: 429
 }
 
-export type syncWatchlistsApiV1PlatformAdminWatchlistsSyncPostResponseSuccess = (syncWatchlistsApiV1PlatformAdminWatchlistsSyncPostResponse200) & {
+export type syncWatchlistsApiV1PlatformAdminWatchlistsSyncPostResponseSuccess = (syncWatchlistsApiV1PlatformAdminWatchlistsSyncPostResponse202) & {
   headers: Headers;
 };
 export type syncWatchlistsApiV1PlatformAdminWatchlistsSyncPostResponseError = (syncWatchlistsApiV1PlatformAdminWatchlistsSyncPostResponse400 | syncWatchlistsApiV1PlatformAdminWatchlistsSyncPostResponse401 | syncWatchlistsApiV1PlatformAdminWatchlistsSyncPostResponse403 | syncWatchlistsApiV1PlatformAdminWatchlistsSyncPostResponse404 | syncWatchlistsApiV1PlatformAdminWatchlistsSyncPostResponse409 | syncWatchlistsApiV1PlatformAdminWatchlistsSyncPostResponse422 | syncWatchlistsApiV1PlatformAdminWatchlistsSyncPostResponse429) & {
@@ -110344,7 +112321,7 @@ export const getSyncWatchlistsApiV1PlatformAdminWatchlistsSyncPostUrl = () => {
 }
 
 /**
- * @summary Trigger watchlist sync
+ * @summary Queue a watchlist sync (one source, or every enabled source)
  */
 export const syncWatchlistsApiV1PlatformAdminWatchlistsSyncPost = async (watchlistSyncBody: WatchlistSyncBody, options?: Parameters<typeof customInstance>[1]): Promise<syncWatchlistsApiV1PlatformAdminWatchlistsSyncPostResponse> => {
 
@@ -110393,7 +112370,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SyncWatchlistsApiV1PlatformAdminWatchlistsSyncPostMutationError = ErrorResponse
 
     /**
- * @summary Trigger watchlist sync
+ * @summary Queue a watchlist sync (one source, or every enabled source)
  */
 export const useSyncWatchlistsApiV1PlatformAdminWatchlistsSyncPost = <TError = ErrorResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncWatchlistsApiV1PlatformAdminWatchlistsSyncPost>>, TError,{data: WatchlistSyncBody}, TContext>, request?: SecondParameter<typeof customInstance>}
@@ -110405,6 +112382,156 @@ export const useSyncWatchlistsApiV1PlatformAdminWatchlistsSyncPost = <TError = E
       > => {
       return useMutation(getSyncWatchlistsApiV1PlatformAdminWatchlistsSyncPostMutationOptions(options), queryClient);
     }
+
+export type getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse200 = {
+  data: SanctionsSyncRunStatus
+  status: 200
+}
+
+export type getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponseSuccess = (getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse200) & {
+  headers: Headers;
+};
+export type getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponseError = (getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse400 | getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse401 | getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse403 | getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse404 | getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse409 | getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse422 | getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse429) & {
+  headers: Headers;
+};
+
+export type getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse = (getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponseSuccess | getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponseError)
+
+export const getGetSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetUrl = (runId: string,) => {
+
+
+
+
+  return `/api/v1/platform-admin/watchlists/sync-runs/${runId}`
+}
+
+/**
+ * @summary Get one watchlist sync run (poll after queueing)
+ */
+export const getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet = async (runId: string, options?: Parameters<typeof customInstance>[1]): Promise<getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse> => {
+
+  return customInstance<getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetResponse>(getGetSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetUrl(runId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetQueryKey = (runId: string,) => {
+    return [
+    `/api/v1/platform-admin/watchlists/sync-runs/${runId}`
+    ] as const;
+    }
+
+
+export const getGetSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetQueryOptions = <TData = Awaited<ReturnType<typeof getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet>>, TError = ErrorResponse>(runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetQueryKey(runId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet>>> = ({ signal }) => getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet(runId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: runId !== null && runId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetQueryResult = NonNullable<Awaited<ReturnType<typeof getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet>>>
+export type GetSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetQueryError = ErrorResponse
+
+
+export function useGetSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet<TData = Awaited<ReturnType<typeof getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet>>, TError = ErrorResponse>(
+ runId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet>>,
+          TError,
+          Awaited<ReturnType<typeof getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet<TData = Awaited<ReturnType<typeof getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet>>, TError = ErrorResponse>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet>>,
+          TError,
+          Awaited<ReturnType<typeof getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet<TData = Awaited<ReturnType<typeof getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet>>, TError = ErrorResponse>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get one watchlist sync run (poll after queueing)
+ */
+
+export function useGetSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet<TData = Awaited<ReturnType<typeof getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet>>, TError = ErrorResponse>(
+ runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSyncRunApiV1PlatformAdminWatchlistsSyncRunsRunIdGetQueryOptions(runId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type getSanctionsApiV1PlatformAdminSanctionsGetResponse200 = {
   data: GetSanctionsApiV1PlatformAdminSanctionsGet200
@@ -122462,14 +124589,14 @@ export const getRecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPo
  * @summary Record usage event
  */
 export const recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPost = async (organizationId: string,
-    recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostBody: RecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostBody, options?: Parameters<typeof customInstance>[1]): Promise<recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostResponse> => {
+    usageRecordInput: UsageRecordInput, options?: Parameters<typeof customInstance>[1]): Promise<recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostResponse> => {
 
   return customInstance<recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostResponse>(getRecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostUrl(organizationId),
   {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostBody)
+    body: JSON.stringify(usageRecordInput)
   }
 );}
 
@@ -122478,8 +124605,8 @@ export const recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPost 
 
 
 export const getRecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPost>>, TError,{organizationId: string;data: RecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostBody}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPost>>, TError,{organizationId: string;data: RecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostBody}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPost>>, TError,{organizationId: string;data: UsageRecordInput}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPost>>, TError,{organizationId: string;data: UsageRecordInput}, TContext> => {
 
 const mutationKey = ['recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPost'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -122491,7 +124618,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPost>>, {organizationId: string;data: RecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostBody}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPost>>, {organizationId: string;data: UsageRecordInput}> = (props) => {
           const {organizationId,data} = props ?? {};
 
           return  recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPost(organizationId,data,requestOptions)
@@ -122505,25 +124632,25 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type RecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostMutationResult = NonNullable<Awaited<ReturnType<typeof recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPost>>>
-    export type RecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostMutationBody = RecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostBody
+    export type RecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostMutationBody = UsageRecordInput
     export type RecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostMutationError = ErrorResponse
 
     /**
  * @summary Record usage event
  */
 export const useRecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPost = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPost>>, TError,{organizationId: string;data: RecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPost>>, TError,{organizationId: string;data: UsageRecordInput}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof recordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPost>>,
         TError,
-        {organizationId: string;data: RecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostBody},
+        {organizationId: string;data: UsageRecordInput},
         TContext
       > => {
       return useMutation(getRecordUsageApiV1PlatformOrganizationsOrganizationIdUsageRecordPostMutationOptions(options), queryClient);
     }
 
 export type checkQuotaApiV1PlatformOrganizationsOrganizationIdUsageCheckQuotaPostResponse200 = {
-  data: CheckQuotaApiV1PlatformOrganizationsOrganizationIdUsageCheckQuotaPost200
+  data: QuotaCheckResult
   status: 200
 }
 
@@ -130308,9 +132435,9 @@ export const useUpdateSourceApiV1PlatformSanctionsListsListIdPatch = <TError = E
       return useMutation(getUpdateSourceApiV1PlatformSanctionsListsListIdPatchMutationOptions(options), queryClient);
     }
 
-export type triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse200 = {
-  data: SanctionsSyncRunRead
-  status: 200
+export type triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse202 = {
+  data: SanctionsSyncQueued
+  status: 202
 }
 
 export type triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse400 = {
@@ -130348,7 +132475,7 @@ export type triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse429 = {
   status: 429
 }
 
-export type triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponseSuccess = (triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse200) & {
+export type triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponseSuccess = (triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse202) & {
   headers: Headers;
 };
 export type triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponseError = (triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse400 | triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse401 | triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse403 | triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse404 | triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse409 | triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse422 | triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse429) & {
@@ -130357,30 +132484,21 @@ export type triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponseError = 
 
 export type triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse = (triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponseSuccess | triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponseError)
 
-export const getTriggerSyncApiV1PlatformSanctionsListsListIdSyncPostUrl = (listId: string,
-    params?: TriggerSyncApiV1PlatformSanctionsListsListIdSyncPostParams,) => {
-  const normalizedParams = new URLSearchParams();
+export const getTriggerSyncApiV1PlatformSanctionsListsListIdSyncPostUrl = (listId: string,) => {
 
-  Object.entries(params || {}).forEach(([key, value]) => {
 
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
 
-  const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/v1/platform/sanctions/lists/${listId}/sync?${stringifiedParams}` : `/api/v1/platform/sanctions/lists/${listId}/sync`
+  return `/api/v1/platform/sanctions/lists/${listId}/sync`
 }
 
 /**
- * Trigger a sync. By default queues a Celery task; pass inline=true to run synchronously.
+ * Queue a sync of this list. Never downloads inside the request; poll ``status_url``.
  * @summary Trigger Sync
  */
-export const triggerSyncApiV1PlatformSanctionsListsListIdSyncPost = async (listId: string,
-    params?: TriggerSyncApiV1PlatformSanctionsListsListIdSyncPostParams, options?: Parameters<typeof customInstance>[1]): Promise<triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse> => {
+export const triggerSyncApiV1PlatformSanctionsListsListIdSyncPost = async (listId: string, options?: Parameters<typeof customInstance>[1]): Promise<triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse> => {
 
-  return customInstance<triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse>(getTriggerSyncApiV1PlatformSanctionsListsListIdSyncPostUrl(listId,params),
+  return customInstance<triggerSyncApiV1PlatformSanctionsListsListIdSyncPostResponse>(getTriggerSyncApiV1PlatformSanctionsListsListIdSyncPostUrl(listId),
   {
     ...options,
     method: 'POST'
@@ -130394,8 +132512,8 @@ export const triggerSyncApiV1PlatformSanctionsListsListIdSyncPost = async (listI
 
 
 export const getTriggerSyncApiV1PlatformSanctionsListsListIdSyncPostMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof triggerSyncApiV1PlatformSanctionsListsListIdSyncPost>>, TError,{listId: string;params?: TriggerSyncApiV1PlatformSanctionsListsListIdSyncPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof triggerSyncApiV1PlatformSanctionsListsListIdSyncPost>>, TError,{listId: string;params?: TriggerSyncApiV1PlatformSanctionsListsListIdSyncPostParams}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof triggerSyncApiV1PlatformSanctionsListsListIdSyncPost>>, TError,{listId: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof triggerSyncApiV1PlatformSanctionsListsListIdSyncPost>>, TError,{listId: string}, TContext> => {
 
 const mutationKey = ['triggerSyncApiV1PlatformSanctionsListsListIdSyncPost'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -130407,10 +132525,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof triggerSyncApiV1PlatformSanctionsListsListIdSyncPost>>, {listId: string;params?: TriggerSyncApiV1PlatformSanctionsListsListIdSyncPostParams}> = (props) => {
-          const {listId,params} = props ?? {};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof triggerSyncApiV1PlatformSanctionsListsListIdSyncPost>>, {listId: string}> = (props) => {
+          const {listId} = props ?? {};
 
-          return  triggerSyncApiV1PlatformSanctionsListsListIdSyncPost(listId,params,requestOptions)
+          return  triggerSyncApiV1PlatformSanctionsListsListIdSyncPost(listId,requestOptions)
         }
 
 
@@ -130428,11 +132546,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Trigger Sync
  */
 export const useTriggerSyncApiV1PlatformSanctionsListsListIdSyncPost = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof triggerSyncApiV1PlatformSanctionsListsListIdSyncPost>>, TError,{listId: string;params?: TriggerSyncApiV1PlatformSanctionsListsListIdSyncPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof triggerSyncApiV1PlatformSanctionsListsListIdSyncPost>>, TError,{listId: string}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof triggerSyncApiV1PlatformSanctionsListsListIdSyncPost>>,
         TError,
-        {listId: string;params?: TriggerSyncApiV1PlatformSanctionsListsListIdSyncPostParams},
+        {listId: string},
         TContext
       > => {
       return useMutation(getTriggerSyncApiV1PlatformSanctionsListsListIdSyncPostMutationOptions(options), queryClient);
@@ -133164,6 +135282,450 @@ export const useDeactivateLevelApiV1VerificationLevelsLevelIdDeactivatePost = <T
       return useMutation(getDeactivateLevelApiV1VerificationLevelsLevelIdDeactivatePostMutationOptions(options), queryClient);
     }
 
+export type listReviewersApiV1VerificationReviewersGetResponse200 = {
+  data: ReviewerRead[]
+  status: 200
+}
+
+export type listReviewersApiV1VerificationReviewersGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listReviewersApiV1VerificationReviewersGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listReviewersApiV1VerificationReviewersGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listReviewersApiV1VerificationReviewersGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listReviewersApiV1VerificationReviewersGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listReviewersApiV1VerificationReviewersGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listReviewersApiV1VerificationReviewersGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listReviewersApiV1VerificationReviewersGetResponseSuccess = (listReviewersApiV1VerificationReviewersGetResponse200) & {
+  headers: Headers;
+};
+export type listReviewersApiV1VerificationReviewersGetResponseError = (listReviewersApiV1VerificationReviewersGetResponse400 | listReviewersApiV1VerificationReviewersGetResponse401 | listReviewersApiV1VerificationReviewersGetResponse403 | listReviewersApiV1VerificationReviewersGetResponse404 | listReviewersApiV1VerificationReviewersGetResponse409 | listReviewersApiV1VerificationReviewersGetResponse422 | listReviewersApiV1VerificationReviewersGetResponse429) & {
+  headers: Headers;
+};
+
+export type listReviewersApiV1VerificationReviewersGetResponse = (listReviewersApiV1VerificationReviewersGetResponseSuccess | listReviewersApiV1VerificationReviewersGetResponseError)
+
+export const getListReviewersApiV1VerificationReviewersGetUrl = (params?: ListReviewersApiV1VerificationReviewersGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/verification/reviewers?${stringifiedParams}` : `/api/v1/verification/reviewers`
+}
+
+/**
+ * Active members of your organization with onboarding:write: the valid choices for assignment.
+ * @summary List users who can review inquiries
+ */
+export const listReviewersApiV1VerificationReviewersGet = async (params?: ListReviewersApiV1VerificationReviewersGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listReviewersApiV1VerificationReviewersGetResponse> => {
+
+  return customInstance<listReviewersApiV1VerificationReviewersGetResponse>(getListReviewersApiV1VerificationReviewersGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListReviewersApiV1VerificationReviewersGetQueryKey = (params?: ListReviewersApiV1VerificationReviewersGetParams,) => {
+    return [
+    `/api/v1/verification/reviewers`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListReviewersApiV1VerificationReviewersGetQueryOptions = <TData = Awaited<ReturnType<typeof listReviewersApiV1VerificationReviewersGet>>, TError = ErrorResponse>(params?: ListReviewersApiV1VerificationReviewersGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviewersApiV1VerificationReviewersGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListReviewersApiV1VerificationReviewersGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReviewersApiV1VerificationReviewersGet>>> = ({ signal }) => listReviewersApiV1VerificationReviewersGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReviewersApiV1VerificationReviewersGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListReviewersApiV1VerificationReviewersGetQueryResult = NonNullable<Awaited<ReturnType<typeof listReviewersApiV1VerificationReviewersGet>>>
+export type ListReviewersApiV1VerificationReviewersGetQueryError = ErrorResponse
+
+
+export function useListReviewersApiV1VerificationReviewersGet<TData = Awaited<ReturnType<typeof listReviewersApiV1VerificationReviewersGet>>, TError = ErrorResponse>(
+ params: undefined |  ListReviewersApiV1VerificationReviewersGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviewersApiV1VerificationReviewersGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReviewersApiV1VerificationReviewersGet>>,
+          TError,
+          Awaited<ReturnType<typeof listReviewersApiV1VerificationReviewersGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListReviewersApiV1VerificationReviewersGet<TData = Awaited<ReturnType<typeof listReviewersApiV1VerificationReviewersGet>>, TError = ErrorResponse>(
+ params?: ListReviewersApiV1VerificationReviewersGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviewersApiV1VerificationReviewersGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReviewersApiV1VerificationReviewersGet>>,
+          TError,
+          Awaited<ReturnType<typeof listReviewersApiV1VerificationReviewersGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListReviewersApiV1VerificationReviewersGet<TData = Awaited<ReturnType<typeof listReviewersApiV1VerificationReviewersGet>>, TError = ErrorResponse>(
+ params?: ListReviewersApiV1VerificationReviewersGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviewersApiV1VerificationReviewersGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List users who can review inquiries
+ */
+
+export function useListReviewersApiV1VerificationReviewersGet<TData = Awaited<ReturnType<typeof listReviewersApiV1VerificationReviewersGet>>, TError = ErrorResponse>(
+ params?: ListReviewersApiV1VerificationReviewersGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviewersApiV1VerificationReviewersGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListReviewersApiV1VerificationReviewersGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listApiVersionsApiV1VerificationApiVersionsGetResponse200 = {
+  data: ApiVersionsRead
+  status: 200
+}
+
+export type listApiVersionsApiV1VerificationApiVersionsGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listApiVersionsApiV1VerificationApiVersionsGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listApiVersionsApiV1VerificationApiVersionsGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listApiVersionsApiV1VerificationApiVersionsGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listApiVersionsApiV1VerificationApiVersionsGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listApiVersionsApiV1VerificationApiVersionsGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listApiVersionsApiV1VerificationApiVersionsGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listApiVersionsApiV1VerificationApiVersionsGetResponseSuccess = (listApiVersionsApiV1VerificationApiVersionsGetResponse200) & {
+  headers: Headers;
+};
+export type listApiVersionsApiV1VerificationApiVersionsGetResponseError = (listApiVersionsApiV1VerificationApiVersionsGetResponse400 | listApiVersionsApiV1VerificationApiVersionsGetResponse401 | listApiVersionsApiV1VerificationApiVersionsGetResponse403 | listApiVersionsApiV1VerificationApiVersionsGetResponse404 | listApiVersionsApiV1VerificationApiVersionsGetResponse409 | listApiVersionsApiV1VerificationApiVersionsGetResponse422 | listApiVersionsApiV1VerificationApiVersionsGetResponse429) & {
+  headers: Headers;
+};
+
+export type listApiVersionsApiV1VerificationApiVersionsGetResponse = (listApiVersionsApiV1VerificationApiVersionsGetResponseSuccess | listApiVersionsApiV1VerificationApiVersionsGetResponseError)
+
+export const getListApiVersionsApiV1VerificationApiVersionsGetUrl = (params?: ListApiVersionsApiV1VerificationApiVersionsGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/verification/api-versions?${stringifiedParams}` : `/api/v1/verification/api-versions`
+}
+
+/**
+ * @summary List API versions and your organization's pin
+ */
+export const listApiVersionsApiV1VerificationApiVersionsGet = async (params?: ListApiVersionsApiV1VerificationApiVersionsGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listApiVersionsApiV1VerificationApiVersionsGetResponse> => {
+
+  return customInstance<listApiVersionsApiV1VerificationApiVersionsGetResponse>(getListApiVersionsApiV1VerificationApiVersionsGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListApiVersionsApiV1VerificationApiVersionsGetQueryKey = (params?: ListApiVersionsApiV1VerificationApiVersionsGetParams,) => {
+    return [
+    `/api/v1/verification/api-versions`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListApiVersionsApiV1VerificationApiVersionsGetQueryOptions = <TData = Awaited<ReturnType<typeof listApiVersionsApiV1VerificationApiVersionsGet>>, TError = ErrorResponse>(params?: ListApiVersionsApiV1VerificationApiVersionsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listApiVersionsApiV1VerificationApiVersionsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListApiVersionsApiV1VerificationApiVersionsGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listApiVersionsApiV1VerificationApiVersionsGet>>> = ({ signal }) => listApiVersionsApiV1VerificationApiVersionsGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listApiVersionsApiV1VerificationApiVersionsGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListApiVersionsApiV1VerificationApiVersionsGetQueryResult = NonNullable<Awaited<ReturnType<typeof listApiVersionsApiV1VerificationApiVersionsGet>>>
+export type ListApiVersionsApiV1VerificationApiVersionsGetQueryError = ErrorResponse
+
+
+export function useListApiVersionsApiV1VerificationApiVersionsGet<TData = Awaited<ReturnType<typeof listApiVersionsApiV1VerificationApiVersionsGet>>, TError = ErrorResponse>(
+ params: undefined |  ListApiVersionsApiV1VerificationApiVersionsGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listApiVersionsApiV1VerificationApiVersionsGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listApiVersionsApiV1VerificationApiVersionsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listApiVersionsApiV1VerificationApiVersionsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListApiVersionsApiV1VerificationApiVersionsGet<TData = Awaited<ReturnType<typeof listApiVersionsApiV1VerificationApiVersionsGet>>, TError = ErrorResponse>(
+ params?: ListApiVersionsApiV1VerificationApiVersionsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listApiVersionsApiV1VerificationApiVersionsGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listApiVersionsApiV1VerificationApiVersionsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listApiVersionsApiV1VerificationApiVersionsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListApiVersionsApiV1VerificationApiVersionsGet<TData = Awaited<ReturnType<typeof listApiVersionsApiV1VerificationApiVersionsGet>>, TError = ErrorResponse>(
+ params?: ListApiVersionsApiV1VerificationApiVersionsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listApiVersionsApiV1VerificationApiVersionsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List API versions and your organization's pin
+ */
+
+export function useListApiVersionsApiV1VerificationApiVersionsGet<TData = Awaited<ReturnType<typeof listApiVersionsApiV1VerificationApiVersionsGet>>, TError = ErrorResponse>(
+ params?: ListApiVersionsApiV1VerificationApiVersionsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listApiVersionsApiV1VerificationApiVersionsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListApiVersionsApiV1VerificationApiVersionsGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type pinApiVersionApiV1VerificationApiVersionPutResponse200 = {
+  data: ApiVersionsRead
+  status: 200
+}
+
+export type pinApiVersionApiV1VerificationApiVersionPutResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type pinApiVersionApiV1VerificationApiVersionPutResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type pinApiVersionApiV1VerificationApiVersionPutResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type pinApiVersionApiV1VerificationApiVersionPutResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type pinApiVersionApiV1VerificationApiVersionPutResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type pinApiVersionApiV1VerificationApiVersionPutResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type pinApiVersionApiV1VerificationApiVersionPutResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type pinApiVersionApiV1VerificationApiVersionPutResponseSuccess = (pinApiVersionApiV1VerificationApiVersionPutResponse200) & {
+  headers: Headers;
+};
+export type pinApiVersionApiV1VerificationApiVersionPutResponseError = (pinApiVersionApiV1VerificationApiVersionPutResponse400 | pinApiVersionApiV1VerificationApiVersionPutResponse401 | pinApiVersionApiV1VerificationApiVersionPutResponse403 | pinApiVersionApiV1VerificationApiVersionPutResponse404 | pinApiVersionApiV1VerificationApiVersionPutResponse409 | pinApiVersionApiV1VerificationApiVersionPutResponse422 | pinApiVersionApiV1VerificationApiVersionPutResponse429) & {
+  headers: Headers;
+};
+
+export type pinApiVersionApiV1VerificationApiVersionPutResponse = (pinApiVersionApiV1VerificationApiVersionPutResponseSuccess | pinApiVersionApiV1VerificationApiVersionPutResponseError)
+
+export const getPinApiVersionApiV1VerificationApiVersionPutUrl = (params?: PinApiVersionApiV1VerificationApiVersionPutParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/verification/api-version?${stringifiedParams}` : `/api/v1/verification/api-version`
+}
+
+/**
+ * Requests without a DeepSense-Version header are served as this version. Send null to follow the current version. Organization admins only.
+ * @summary Pin your organization's default API version
+ */
+export const pinApiVersionApiV1VerificationApiVersionPut = async (apiVersionPin: ApiVersionPin,
+    params?: PinApiVersionApiV1VerificationApiVersionPutParams, options?: Parameters<typeof customInstance>[1]): Promise<pinApiVersionApiV1VerificationApiVersionPutResponse> => {
+
+  return customInstance<pinApiVersionApiV1VerificationApiVersionPutResponse>(getPinApiVersionApiV1VerificationApiVersionPutUrl(params),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(apiVersionPin)
+  }
+);}
+
+
+
+
+
+export const getPinApiVersionApiV1VerificationApiVersionPutMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pinApiVersionApiV1VerificationApiVersionPut>>, TError,{data: ApiVersionPin;params?: PinApiVersionApiV1VerificationApiVersionPutParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof pinApiVersionApiV1VerificationApiVersionPut>>, TError,{data: ApiVersionPin;params?: PinApiVersionApiV1VerificationApiVersionPutParams}, TContext> => {
+
+const mutationKey = ['pinApiVersionApiV1VerificationApiVersionPut'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pinApiVersionApiV1VerificationApiVersionPut>>, {data: ApiVersionPin;params?: PinApiVersionApiV1VerificationApiVersionPutParams}> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  pinApiVersionApiV1VerificationApiVersionPut(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PinApiVersionApiV1VerificationApiVersionPutMutationResult = NonNullable<Awaited<ReturnType<typeof pinApiVersionApiV1VerificationApiVersionPut>>>
+    export type PinApiVersionApiV1VerificationApiVersionPutMutationBody = ApiVersionPin
+    export type PinApiVersionApiV1VerificationApiVersionPutMutationError = ErrorResponse
+
+    /**
+ * @summary Pin your organization's default API version
+ */
+export const usePinApiVersionApiV1VerificationApiVersionPut = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pinApiVersionApiV1VerificationApiVersionPut>>, TError,{data: ApiVersionPin;params?: PinApiVersionApiV1VerificationApiVersionPutParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof pinApiVersionApiV1VerificationApiVersionPut>>,
+        TError,
+        {data: ApiVersionPin;params?: PinApiVersionApiV1VerificationApiVersionPutParams},
+        TContext
+      > => {
+      return useMutation(getPinApiVersionApiV1VerificationApiVersionPutMutationOptions(options), queryClient);
+    }
+
 export type listRejectLabelsApiV1VerificationRejectLabelsGetResponse200 = {
   data: RejectLabelRead[]
   status: 200
@@ -133213,20 +135775,27 @@ export type listRejectLabelsApiV1VerificationRejectLabelsGetResponseError = (lis
 
 export type listRejectLabelsApiV1VerificationRejectLabelsGetResponse = (listRejectLabelsApiV1VerificationRejectLabelsGetResponseSuccess | listRejectLabelsApiV1VerificationRejectLabelsGetResponseError)
 
-export const getListRejectLabelsApiV1VerificationRejectLabelsGetUrl = () => {
+export const getListRejectLabelsApiV1VerificationRejectLabelsGetUrl = (params?: ListRejectLabelsApiV1VerificationRejectLabelsGetParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/v1/verification/reject-labels`
+  return stringifiedParams.length > 0 ? `/api/v1/verification/reject-labels?${stringifiedParams}` : `/api/v1/verification/reject-labels`
 }
 
 /**
  * @summary List structured reject labels
  */
-export const listRejectLabelsApiV1VerificationRejectLabelsGet = async ( options?: Parameters<typeof customInstance>[1]): Promise<listRejectLabelsApiV1VerificationRejectLabelsGetResponse> => {
+export const listRejectLabelsApiV1VerificationRejectLabelsGet = async (params?: ListRejectLabelsApiV1VerificationRejectLabelsGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listRejectLabelsApiV1VerificationRejectLabelsGetResponse> => {
 
-  return customInstance<listRejectLabelsApiV1VerificationRejectLabelsGetResponse>(getListRejectLabelsApiV1VerificationRejectLabelsGetUrl(),
+  return customInstance<listRejectLabelsApiV1VerificationRejectLabelsGetResponse>(getListRejectLabelsApiV1VerificationRejectLabelsGetUrl(params),
   {
     ...options,
     method: 'GET'
@@ -133239,23 +135808,23 @@ export const listRejectLabelsApiV1VerificationRejectLabelsGet = async ( options?
 
 
 
-export const getListRejectLabelsApiV1VerificationRejectLabelsGetQueryKey = () => {
+export const getListRejectLabelsApiV1VerificationRejectLabelsGetQueryKey = (params?: ListRejectLabelsApiV1VerificationRejectLabelsGetParams,) => {
     return [
-    `/api/v1/verification/reject-labels`
+    `/api/v1/verification/reject-labels`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getListRejectLabelsApiV1VerificationRejectLabelsGetQueryOptions = <TData = Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getListRejectLabelsApiV1VerificationRejectLabelsGetQueryOptions = <TData = Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>, TError = ErrorResponse>(params?: ListRejectLabelsApiV1VerificationRejectLabelsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListRejectLabelsApiV1VerificationRejectLabelsGetQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListRejectLabelsApiV1VerificationRejectLabelsGetQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>> = ({ signal }) => listRejectLabelsApiV1VerificationRejectLabelsGet({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>> = ({ signal }) => listRejectLabelsApiV1VerificationRejectLabelsGet(params, { signal, ...requestOptions });
 
 
 
@@ -133269,7 +135838,7 @@ export type ListRejectLabelsApiV1VerificationRejectLabelsGetQueryError = ErrorRe
 
 
 export function useListRejectLabelsApiV1VerificationRejectLabelsGet<TData = Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>, TError = ErrorResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>, TError, TData>> & Pick<
+ params: undefined |  ListRejectLabelsApiV1VerificationRejectLabelsGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>,
           TError,
@@ -133279,7 +135848,7 @@ export function useListRejectLabelsApiV1VerificationRejectLabelsGet<TData = Awai
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useListRejectLabelsApiV1VerificationRejectLabelsGet<TData = Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>, TError, TData>> & Pick<
+ params?: ListRejectLabelsApiV1VerificationRejectLabelsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>,
           TError,
@@ -133289,7 +135858,7 @@ export function useListRejectLabelsApiV1VerificationRejectLabelsGet<TData = Awai
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useListRejectLabelsApiV1VerificationRejectLabelsGet<TData = Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: ListRejectLabelsApiV1VerificationRejectLabelsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -133297,11 +135866,11 @@ export function useListRejectLabelsApiV1VerificationRejectLabelsGet<TData = Awai
  */
 
 export function useListRejectLabelsApiV1VerificationRejectLabelsGet<TData = Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: ListRejectLabelsApiV1VerificationRejectLabelsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRejectLabelsApiV1VerificationRejectLabelsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getListRejectLabelsApiV1VerificationRejectLabelsGetQueryOptions(options)
+  const queryOptions = getListRejectLabelsApiV1VerificationRejectLabelsGetQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -134263,7 +136832,7 @@ export type recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePost
 export type recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostResponse = (recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostResponseSuccess | recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostResponseError)
 
 export const getRecordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostUrl = (inquiryId: string,
-    stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration',
+    stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident',
     params?: RecordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -134283,7 +136852,7 @@ export const getRecordStepResultApiV1VerificationInquiriesInquiryIdStepsStepType
  * @summary Record a server-side step result
  */
 export const recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePost = async (inquiryId: string,
-    stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration',
+    stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident',
     stepResultCreate: StepResultCreate,
     params?: RecordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostParams, options?: Parameters<typeof customInstance>[1]): Promise<recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostResponse> => {
 
@@ -134301,8 +136870,8 @@ export const recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePos
 
 
 export const getRecordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePost>>, TError,{inquiryId: string;stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration';data: StepResultCreate;params?: RecordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePost>>, TError,{inquiryId: string;stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration';data: StepResultCreate;params?: RecordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostParams}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePost>>, TError,{inquiryId: string;stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident';data: StepResultCreate;params?: RecordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePost>>, TError,{inquiryId: string;stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident';data: StepResultCreate;params?: RecordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostParams}, TContext> => {
 
 const mutationKey = ['recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePost'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -134314,7 +136883,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePost>>, {inquiryId: string;stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration';data: StepResultCreate;params?: RecordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostParams}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePost>>, {inquiryId: string;stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident';data: StepResultCreate;params?: RecordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostParams}> = (props) => {
           const {inquiryId,stepType,data,params} = props ?? {};
 
           return  recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePost(inquiryId,stepType,data,params,requestOptions)
@@ -134335,11 +136904,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Record a server-side step result
  */
 export const useRecordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePost = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePost>>, TError,{inquiryId: string;stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration';data: StepResultCreate;params?: RecordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePost>>, TError,{inquiryId: string;stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident';data: StepResultCreate;params?: RecordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof recordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePost>>,
         TError,
-        {inquiryId: string;stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration';data: StepResultCreate;params?: RecordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostParams},
+        {inquiryId: string;stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident';data: StepResultCreate;params?: RecordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostParams},
         TContext
       > => {
       return useMutation(getRecordStepResultApiV1VerificationInquiriesInquiryIdStepsStepTypePostMutationOptions(options), queryClient);
@@ -134734,6 +137303,1641 @@ export const useRejectProposedDecisionApiV1VerificationInquiriesInquiryIdReviewR
         TContext
       > => {
       return useMutation(getRejectProposedDecisionApiV1VerificationInquiriesInquiryIdReviewRejectProposalPostMutationOptions(options), queryClient);
+    }
+
+export type listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse200 = {
+  data: BeneficiaryRead[]
+  status: 200
+}
+
+export type listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponseSuccess = (listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse200) & {
+  headers: Headers;
+};
+export type listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponseError = (listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse400 | listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse401 | listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse403 | listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse404 | listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse409 | listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse422 | listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse429) & {
+  headers: Headers;
+};
+
+export type listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse = (listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponseSuccess | listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponseError)
+
+export const getListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetUrl = (inquiryId: string,
+    params?: ListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/verification/inquiries/${inquiryId}/beneficiaries?${stringifiedParams}` : `/api/v1/verification/inquiries/${inquiryId}/beneficiaries`
+}
+
+/**
+ * @summary List a business's beneficiaries
+ */
+export const listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet = async (inquiryId: string,
+    params?: ListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse> => {
+
+  return customInstance<listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetResponse>(getListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetUrl(inquiryId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetQueryKey = (inquiryId: string,
+    params?: ListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetParams,) => {
+    return [
+    `/api/v1/verification/inquiries/${inquiryId}/beneficiaries`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetQueryOptions = <TData = Awaited<ReturnType<typeof listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet>>, TError = ErrorResponse>(inquiryId: string,
+    params?: ListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetQueryKey(inquiryId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet>>> = ({ signal }) => listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet(inquiryId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: inquiryId !== null && inquiryId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetQueryResult = NonNullable<Awaited<ReturnType<typeof listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet>>>
+export type ListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetQueryError = ErrorResponse
+
+
+export function useListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet<TData = Awaited<ReturnType<typeof listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet>>, TError = ErrorResponse>(
+ inquiryId: string,
+    params: undefined |  ListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet>>,
+          TError,
+          Awaited<ReturnType<typeof listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet<TData = Awaited<ReturnType<typeof listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet>>, TError = ErrorResponse>(
+ inquiryId: string,
+    params?: ListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet>>,
+          TError,
+          Awaited<ReturnType<typeof listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet<TData = Awaited<ReturnType<typeof listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet>>, TError = ErrorResponse>(
+ inquiryId: string,
+    params?: ListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List a business's beneficiaries
+ */
+
+export function useListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet<TData = Awaited<ReturnType<typeof listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet>>, TError = ErrorResponse>(
+ inquiryId: string,
+    params?: ListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListBeneficiariesApiV1VerificationInquiriesInquiryIdBeneficiariesGetQueryOptions(inquiryId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse201 = {
+  data: BeneficiaryRead
+  status: 201
+}
+
+export type addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponseSuccess = (addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse201) & {
+  headers: Headers;
+};
+export type addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponseError = (addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse400 | addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse401 | addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse403 | addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse404 | addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse409 | addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse422 | addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse429) & {
+  headers: Headers;
+};
+
+export type addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse = (addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponseSuccess | addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponseError)
+
+export const getAddBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostUrl = (inquiryId: string,
+    params?: AddBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/verification/inquiries/${inquiryId}/beneficiaries?${stringifiedParams}` : `/api/v1/verification/inquiries/${inquiryId}/beneficiaries`
+}
+
+/**
+ * @summary Add a beneficiary to a business
+ */
+export const addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPost = async (inquiryId: string,
+    beneficiaryCreate: BeneficiaryCreate,
+    params?: AddBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostParams, options?: Parameters<typeof customInstance>[1]): Promise<addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse> => {
+
+  return customInstance<addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostResponse>(getAddBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostUrl(inquiryId,params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(beneficiaryCreate)
+  }
+);}
+
+
+
+
+
+export const getAddBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPost>>, TError,{inquiryId: string;data: BeneficiaryCreate;params?: AddBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPost>>, TError,{inquiryId: string;data: BeneficiaryCreate;params?: AddBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostParams}, TContext> => {
+
+const mutationKey = ['addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPost>>, {inquiryId: string;data: BeneficiaryCreate;params?: AddBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostParams}> = (props) => {
+          const {inquiryId,data,params} = props ?? {};
+
+          return  addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPost(inquiryId,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostMutationResult = NonNullable<Awaited<ReturnType<typeof addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPost>>>
+    export type AddBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostMutationBody = BeneficiaryCreate
+    export type AddBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostMutationError = ErrorResponse
+
+    /**
+ * @summary Add a beneficiary to a business
+ */
+export const useAddBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPost>>, TError,{inquiryId: string;data: BeneficiaryCreate;params?: AddBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPost>>,
+        TError,
+        {inquiryId: string;data: BeneficiaryCreate;params?: AddBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostParams},
+        TContext
+      > => {
+      return useMutation(getAddBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesPostMutationOptions(options), queryClient);
+    }
+
+export type removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponseSuccess = (removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse204) & {
+  headers: Headers;
+};
+export type removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponseError = (removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse400 | removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse401 | removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse403 | removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse404 | removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse409 | removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse422 | removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse429) & {
+  headers: Headers;
+};
+
+export type removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse = (removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponseSuccess | removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponseError)
+
+export const getRemoveBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteUrl = (inquiryId: string,
+    beneficiaryId: string,
+    params?: RemoveBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/verification/inquiries/${inquiryId}/beneficiaries/${beneficiaryId}?${stringifiedParams}` : `/api/v1/verification/inquiries/${inquiryId}/beneficiaries/${beneficiaryId}`
+}
+
+/**
+ * @summary Remove a beneficiary
+ */
+export const removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDelete = async (inquiryId: string,
+    beneficiaryId: string,
+    params?: RemoveBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteParams, options?: Parameters<typeof customInstance>[1]): Promise<removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse> => {
+
+  return customInstance<removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteResponse>(getRemoveBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteUrl(inquiryId,beneficiaryId,params),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDelete>>, TError,{inquiryId: string;beneficiaryId: string;params?: RemoveBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDelete>>, TError,{inquiryId: string;beneficiaryId: string;params?: RemoveBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteParams}, TContext> => {
+
+const mutationKey = ['removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDelete'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDelete>>, {inquiryId: string;beneficiaryId: string;params?: RemoveBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteParams}> = (props) => {
+          const {inquiryId,beneficiaryId,params} = props ?? {};
+
+          return  removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDelete(inquiryId,beneficiaryId,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDelete>>>
+
+    export type RemoveBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteMutationError = ErrorResponse
+
+    /**
+ * @summary Remove a beneficiary
+ */
+export const useRemoveBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDelete = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDelete>>, TError,{inquiryId: string;beneficiaryId: string;params?: RemoveBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDelete>>,
+        TError,
+        {inquiryId: string;beneficiaryId: string;params?: RemoveBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteParams},
+        TContext
+      > => {
+      return useMutation(getRemoveBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdDeleteMutationOptions(options), queryClient);
+    }
+
+export type linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse200 = {
+  data: BeneficiaryRead
+  status: 200
+}
+
+export type linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponseSuccess = (linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse200) & {
+  headers: Headers;
+};
+export type linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponseError = (linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse400 | linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse401 | linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse403 | linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse404 | linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse409 | linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse422 | linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse429) & {
+  headers: Headers;
+};
+
+export type linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse = (linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponseSuccess | linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponseError)
+
+export const getLinkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostUrl = (inquiryId: string,
+    beneficiaryId: string,
+    params?: LinkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/verification/inquiries/${inquiryId}/beneficiaries/${beneficiaryId}/link?${stringifiedParams}` : `/api/v1/verification/inquiries/${inquiryId}/beneficiaries/${beneficiaryId}/link`
+}
+
+/**
+ * @summary Link an existing KYC inquiry to a beneficiary
+ */
+export const linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPost = async (inquiryId: string,
+    beneficiaryId: string,
+    beneficiaryLink: BeneficiaryLink,
+    params?: LinkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostParams, options?: Parameters<typeof customInstance>[1]): Promise<linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse> => {
+
+  return customInstance<linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostResponse>(getLinkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostUrl(inquiryId,beneficiaryId,params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(beneficiaryLink)
+  }
+);}
+
+
+
+
+
+export const getLinkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPost>>, TError,{inquiryId: string;beneficiaryId: string;data: BeneficiaryLink;params?: LinkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPost>>, TError,{inquiryId: string;beneficiaryId: string;data: BeneficiaryLink;params?: LinkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostParams}, TContext> => {
+
+const mutationKey = ['linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPost>>, {inquiryId: string;beneficiaryId: string;data: BeneficiaryLink;params?: LinkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostParams}> = (props) => {
+          const {inquiryId,beneficiaryId,data,params} = props ?? {};
+
+          return  linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPost(inquiryId,beneficiaryId,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LinkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostMutationResult = NonNullable<Awaited<ReturnType<typeof linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPost>>>
+    export type LinkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostMutationBody = BeneficiaryLink
+    export type LinkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostMutationError = ErrorResponse
+
+    /**
+ * @summary Link an existing KYC inquiry to a beneficiary
+ */
+export const useLinkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPost>>, TError,{inquiryId: string;beneficiaryId: string;data: BeneficiaryLink;params?: LinkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof linkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPost>>,
+        TError,
+        {inquiryId: string;beneficiaryId: string;data: BeneficiaryLink;params?: LinkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostParams},
+        TContext
+      > => {
+      return useMutation(getLinkBeneficiaryApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdLinkPostMutationOptions(options), queryClient);
+    }
+
+export type startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse201 = {
+  data: InquiryRead
+  status: 201
+}
+
+export type startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponseSuccess = (startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse201) & {
+  headers: Headers;
+};
+export type startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponseError = (startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse400 | startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse401 | startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse403 | startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse404 | startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse409 | startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse422 | startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse429) & {
+  headers: Headers;
+};
+
+export type startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse = (startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponseSuccess | startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponseError)
+
+export const getStartBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostUrl = (inquiryId: string,
+    beneficiaryId: string,
+    params?: StartBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/verification/inquiries/${inquiryId}/beneficiaries/${beneficiaryId}/start-kyc?${stringifiedParams}` : `/api/v1/verification/inquiries/${inquiryId}/beneficiaries/${beneficiaryId}/start-kyc`
+}
+
+/**
+ * Creates an inquiry on the business level's beneficiary_level_name, prefilled with the beneficiary's details, and links it. Send the person a one-time link for it. The business can't be approved until every required beneficiary is verified; their decisions re-evaluate the business automatically.
+ * @summary Start a beneficiary's own KYC
+ */
+export const startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPost = async (inquiryId: string,
+    beneficiaryId: string,
+    beneficiaryKycStart: BeneficiaryKycStart,
+    params?: StartBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostParams, options?: Parameters<typeof customInstance>[1]): Promise<startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse> => {
+
+  return customInstance<startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostResponse>(getStartBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostUrl(inquiryId,beneficiaryId,params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(beneficiaryKycStart)
+  }
+);}
+
+
+
+
+
+export const getStartBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPost>>, TError,{inquiryId: string;beneficiaryId: string;data: BeneficiaryKycStart;params?: StartBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPost>>, TError,{inquiryId: string;beneficiaryId: string;data: BeneficiaryKycStart;params?: StartBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostParams}, TContext> => {
+
+const mutationKey = ['startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPost>>, {inquiryId: string;beneficiaryId: string;data: BeneficiaryKycStart;params?: StartBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostParams}> = (props) => {
+          const {inquiryId,beneficiaryId,data,params} = props ?? {};
+
+          return  startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPost(inquiryId,beneficiaryId,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostMutationResult = NonNullable<Awaited<ReturnType<typeof startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPost>>>
+    export type StartBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostMutationBody = BeneficiaryKycStart
+    export type StartBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostMutationError = ErrorResponse
+
+    /**
+ * @summary Start a beneficiary's own KYC
+ */
+export const useStartBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPost>>, TError,{inquiryId: string;beneficiaryId: string;data: BeneficiaryKycStart;params?: StartBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPost>>,
+        TError,
+        {inquiryId: string;beneficiaryId: string;data: BeneficiaryKycStart;params?: StartBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostParams},
+        TContext
+      > => {
+      return useMutation(getStartBeneficiaryKycApiV1VerificationInquiriesInquiryIdBeneficiariesBeneficiaryIdStartKycPostMutationOptions(options), queryClient);
+    }
+
+export type listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse200 = {
+  data: VideoSessionRead[]
+  status: 200
+}
+
+export type listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponseSuccess = (listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse200) & {
+  headers: Headers;
+};
+export type listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponseError = (listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse400 | listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse401 | listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse403 | listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse404 | listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse409 | listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse422 | listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse429) & {
+  headers: Headers;
+};
+
+export type listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse = (listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponseSuccess | listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponseError)
+
+export const getListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetUrl = (inquiryId: string,
+    params?: ListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/verification/inquiries/${inquiryId}/video-sessions?${stringifiedParams}` : `/api/v1/verification/inquiries/${inquiryId}/video-sessions`
+}
+
+/**
+ * @summary List video calls
+ */
+export const listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet = async (inquiryId: string,
+    params?: ListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse> => {
+
+  return customInstance<listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetResponse>(getListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetUrl(inquiryId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetQueryKey = (inquiryId: string,
+    params?: ListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetParams,) => {
+    return [
+    `/api/v1/verification/inquiries/${inquiryId}/video-sessions`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetQueryOptions = <TData = Awaited<ReturnType<typeof listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet>>, TError = ErrorResponse>(inquiryId: string,
+    params?: ListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetQueryKey(inquiryId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet>>> = ({ signal }) => listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet(inquiryId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: inquiryId !== null && inquiryId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetQueryResult = NonNullable<Awaited<ReturnType<typeof listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet>>>
+export type ListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetQueryError = ErrorResponse
+
+
+export function useListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet<TData = Awaited<ReturnType<typeof listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet>>, TError = ErrorResponse>(
+ inquiryId: string,
+    params: undefined |  ListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet<TData = Awaited<ReturnType<typeof listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet>>, TError = ErrorResponse>(
+ inquiryId: string,
+    params?: ListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet<TData = Awaited<ReturnType<typeof listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet>>, TError = ErrorResponse>(
+ inquiryId: string,
+    params?: ListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List video calls
+ */
+
+export function useListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet<TData = Awaited<ReturnType<typeof listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet>>, TError = ErrorResponse>(
+ inquiryId: string,
+    params?: ListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListVideoSessionsApiV1VerificationInquiriesInquiryIdVideoSessionsGetQueryOptions(inquiryId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse201 = {
+  data: VideoSessionRead
+  status: 201
+}
+
+export type bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponseSuccess = (bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse201) & {
+  headers: Headers;
+};
+export type bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponseError = (bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse400 | bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse401 | bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse403 | bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse404 | bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse409 | bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse422 | bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse429) & {
+  headers: Headers;
+};
+
+export type bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse = (bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponseSuccess | bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponseError)
+
+export const getBookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostUrl = (inquiryId: string,
+    params?: BookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/verification/inquiries/${inquiryId}/video-sessions?${stringifiedParams}` : `/api/v1/verification/inquiries/${inquiryId}/video-sessions`
+}
+
+/**
+ * @summary Book a video identification call
+ */
+export const bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPost = async (inquiryId: string,
+    videoSessionBook: VideoSessionBook,
+    params?: BookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostParams, options?: Parameters<typeof customInstance>[1]): Promise<bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse> => {
+
+  return customInstance<bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostResponse>(getBookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostUrl(inquiryId,params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(videoSessionBook)
+  }
+);}
+
+
+
+
+
+export const getBookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPost>>, TError,{inquiryId: string;data: VideoSessionBook;params?: BookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPost>>, TError,{inquiryId: string;data: VideoSessionBook;params?: BookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostParams}, TContext> => {
+
+const mutationKey = ['bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPost>>, {inquiryId: string;data: VideoSessionBook;params?: BookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostParams}> = (props) => {
+          const {inquiryId,data,params} = props ?? {};
+
+          return  bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPost(inquiryId,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostMutationResult = NonNullable<Awaited<ReturnType<typeof bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPost>>>
+    export type BookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostMutationBody = VideoSessionBook
+    export type BookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostMutationError = ErrorResponse
+
+    /**
+ * @summary Book a video identification call
+ */
+export const useBookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPost>>, TError,{inquiryId: string;data: VideoSessionBook;params?: BookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof bookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPost>>,
+        TError,
+        {inquiryId: string;data: VideoSessionBook;params?: BookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostParams},
+        TContext
+      > => {
+      return useMutation(getBookVideoSessionApiV1VerificationInquiriesInquiryIdVideoSessionsPostMutationOptions(options), queryClient);
+    }
+
+export type startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse200 = {
+  data: VideoSessionRead
+  status: 200
+}
+
+export type startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponseSuccess = (startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse200) & {
+  headers: Headers;
+};
+export type startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponseError = (startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse400 | startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse401 | startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse403 | startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse404 | startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse409 | startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse422 | startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse429) & {
+  headers: Headers;
+};
+
+export type startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse = (startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponseSuccess | startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponseError)
+
+export const getStartVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostUrl = (sessionId: string,
+    params?: StartVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/verification/video-sessions/${sessionId}/start?${stringifiedParams}` : `/api/v1/verification/video-sessions/${sessionId}/start`
+}
+
+/**
+ * Creates the room with the configured provider (VIDEO_IDENT_PROVIDER); returns the agent join URL.
+ * @summary Start a video call (agent)
+ */
+export const startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPost = async (sessionId: string,
+    params?: StartVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostParams, options?: Parameters<typeof customInstance>[1]): Promise<startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse> => {
+
+  return customInstance<startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostResponse>(getStartVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostUrl(sessionId,params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStartVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPost>>, TError,{sessionId: string;params?: StartVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPost>>, TError,{sessionId: string;params?: StartVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostParams}, TContext> => {
+
+const mutationKey = ['startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPost>>, {sessionId: string;params?: StartVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostParams}> = (props) => {
+          const {sessionId,params} = props ?? {};
+
+          return  startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPost(sessionId,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostMutationResult = NonNullable<Awaited<ReturnType<typeof startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPost>>>
+
+    export type StartVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostMutationError = ErrorResponse
+
+    /**
+ * @summary Start a video call (agent)
+ */
+export const useStartVideoSessionApiV1VerificationVideoSessionsSessionIdStartPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPost>>, TError,{sessionId: string;params?: StartVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startVideoSessionApiV1VerificationVideoSessionsSessionIdStartPost>>,
+        TError,
+        {sessionId: string;params?: StartVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostParams},
+        TContext
+      > => {
+      return useMutation(getStartVideoSessionApiV1VerificationVideoSessionsSessionIdStartPostMutationOptions(options), queryClient);
+    }
+
+export type agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse200 = {
+  data: VideoJoinTokenRead
+  status: 200
+}
+
+export type agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponseSuccess = (agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse200) & {
+  headers: Headers;
+};
+export type agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponseError = (agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse400 | agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse401 | agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse403 | agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse404 | agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse409 | agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse422 | agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse429) & {
+  headers: Headers;
+};
+
+export type agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse = (agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponseSuccess | agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponseError)
+
+export const getAgentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostUrl = (sessionId: string,
+    params?: AgentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/verification/video-sessions/${sessionId}/join-token?${stringifiedParams}` : `/api/v1/verification/video-sessions/${sessionId}/join-token`
+}
+
+/**
+ * Only the agent who started the call. The token is valid for one room, one participant and a few minutes; it is returned in the body only (never in a URL) and is not stored.
+ * @summary Get a short-lived join token for the agent
+ */
+export const agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPost = async (sessionId: string,
+    params?: AgentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostParams, options?: Parameters<typeof customInstance>[1]): Promise<agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse> => {
+
+  return customInstance<agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostResponse>(getAgentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostUrl(sessionId,params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAgentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPost>>, TError,{sessionId: string;params?: AgentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPost>>, TError,{sessionId: string;params?: AgentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostParams}, TContext> => {
+
+const mutationKey = ['agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPost>>, {sessionId: string;params?: AgentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostParams}> = (props) => {
+          const {sessionId,params} = props ?? {};
+
+          return  agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPost(sessionId,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AgentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostMutationResult = NonNullable<Awaited<ReturnType<typeof agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPost>>>
+
+    export type AgentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostMutationError = ErrorResponse
+
+    /**
+ * @summary Get a short-lived join token for the agent
+ */
+export const useAgentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPost>>, TError,{sessionId: string;params?: AgentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof agentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPost>>,
+        TError,
+        {sessionId: string;params?: AgentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostParams},
+        TContext
+      > => {
+      return useMutation(getAgentJoinTokenApiV1VerificationVideoSessionsSessionIdJoinTokenPostMutationOptions(options), queryClient);
+    }
+
+export type completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse200 = {
+  data: VideoSessionRead
+  status: 200
+}
+
+export type completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponseSuccess = (completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse200) & {
+  headers: Headers;
+};
+export type completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponseError = (completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse400 | completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse401 | completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse403 | completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse404 | completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse409 | completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse422 | completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse429) & {
+  headers: Headers;
+};
+
+export type completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse = (completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponseSuccess | completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponseError)
+
+export const getCompleteVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostUrl = (sessionId: string,
+    params?: CompleteVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/verification/video-sessions/${sessionId}/complete?${stringifiedParams}` : `/api/v1/verification/video-sessions/${sessionId}/complete`
+}
+
+/**
+ * Only the agent who started the call. Every checklist item must be true for video_ident to pass.
+ * @summary Record a video call's outcome (agent)
+ */
+export const completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePost = async (sessionId: string,
+    videoSessionComplete: VideoSessionComplete,
+    params?: CompleteVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostParams, options?: Parameters<typeof customInstance>[1]): Promise<completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse> => {
+
+  return customInstance<completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostResponse>(getCompleteVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostUrl(sessionId,params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(videoSessionComplete)
+  }
+);}
+
+
+
+
+
+export const getCompleteVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePost>>, TError,{sessionId: string;data: VideoSessionComplete;params?: CompleteVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePost>>, TError,{sessionId: string;data: VideoSessionComplete;params?: CompleteVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostParams}, TContext> => {
+
+const mutationKey = ['completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePost>>, {sessionId: string;data: VideoSessionComplete;params?: CompleteVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostParams}> = (props) => {
+          const {sessionId,data,params} = props ?? {};
+
+          return  completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePost(sessionId,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompleteVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostMutationResult = NonNullable<Awaited<ReturnType<typeof completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePost>>>
+    export type CompleteVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostMutationBody = VideoSessionComplete
+    export type CompleteVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostMutationError = ErrorResponse
+
+    /**
+ * @summary Record a video call's outcome (agent)
+ */
+export const useCompleteVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePost>>, TError,{sessionId: string;data: VideoSessionComplete;params?: CompleteVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof completeVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePost>>,
+        TError,
+        {sessionId: string;data: VideoSessionComplete;params?: CompleteVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostParams},
+        TContext
+      > => {
+      return useMutation(getCompleteVideoSessionApiV1VerificationVideoSessionsSessionIdCompletePostMutationOptions(options), queryClient);
+    }
+
+export type cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse200 = {
+  data: VideoSessionRead
+  status: 200
+}
+
+export type cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponseSuccess = (cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse200) & {
+  headers: Headers;
+};
+export type cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponseError = (cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse400 | cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse401 | cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse403 | cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse404 | cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse409 | cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse422 | cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse429) & {
+  headers: Headers;
+};
+
+export type cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse = (cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponseSuccess | cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponseError)
+
+export const getCancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostUrl = (sessionId: string,
+    params?: CancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/verification/video-sessions/${sessionId}/cancel?${stringifiedParams}` : `/api/v1/verification/video-sessions/${sessionId}/cancel`
+}
+
+/**
+ * @summary Cancel a video call
+ */
+export const cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPost = async (sessionId: string,
+    params?: CancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostParams, options?: Parameters<typeof customInstance>[1]): Promise<cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse> => {
+
+  return customInstance<cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostResponse>(getCancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostUrl(sessionId,params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPost>>, TError,{sessionId: string;params?: CancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPost>>, TError,{sessionId: string;params?: CancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostParams}, TContext> => {
+
+const mutationKey = ['cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPost>>, {sessionId: string;params?: CancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostParams}> = (props) => {
+          const {sessionId,params} = props ?? {};
+
+          return  cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPost(sessionId,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostMutationResult = NonNullable<Awaited<ReturnType<typeof cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPost>>>
+
+    export type CancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostMutationError = ErrorResponse
+
+    /**
+ * @summary Cancel a video call
+ */
+export const useCancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPost>>, TError,{sessionId: string;params?: CancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPost>>,
+        TError,
+        {sessionId: string;params?: CancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostParams},
+        TContext
+      > => {
+      return useMutation(getCancelVideoSessionApiV1VerificationVideoSessionsSessionIdCancelPostMutationOptions(options), queryClient);
+    }
+
+export type noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse200 = {
+  data: VideoSessionRead
+  status: 200
+}
+
+export type noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponseSuccess = (noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse200) & {
+  headers: Headers;
+};
+export type noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponseError = (noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse400 | noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse401 | noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse403 | noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse404 | noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse409 | noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse422 | noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse429) & {
+  headers: Headers;
+};
+
+export type noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse = (noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponseSuccess | noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponseError)
+
+export const getNoShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostUrl = (sessionId: string,
+    params?: NoShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/verification/video-sessions/${sessionId}/no-show?${stringifiedParams}` : `/api/v1/verification/video-sessions/${sessionId}/no-show`
+}
+
+/**
+ * @summary Mark the applicant as a no-show
+ */
+export const noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPost = async (sessionId: string,
+    params?: NoShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostParams, options?: Parameters<typeof customInstance>[1]): Promise<noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse> => {
+
+  return customInstance<noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostResponse>(getNoShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostUrl(sessionId,params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getNoShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPost>>, TError,{sessionId: string;params?: NoShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPost>>, TError,{sessionId: string;params?: NoShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostParams}, TContext> => {
+
+const mutationKey = ['noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPost>>, {sessionId: string;params?: NoShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostParams}> = (props) => {
+          const {sessionId,params} = props ?? {};
+
+          return  noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPost(sessionId,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type NoShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostMutationResult = NonNullable<Awaited<ReturnType<typeof noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPost>>>
+
+    export type NoShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostMutationError = ErrorResponse
+
+    /**
+ * @summary Mark the applicant as a no-show
+ */
+export const useNoShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPost>>, TError,{sessionId: string;params?: NoShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof noShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPost>>,
+        TError,
+        {sessionId: string;params?: NoShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostParams},
+        TContext
+      > => {
+      return useMutation(getNoShowVideoSessionApiV1VerificationVideoSessionsSessionIdNoShowPostMutationOptions(options), queryClient);
     }
 
 export type assignInquiryApiV1VerificationInquiriesInquiryIdAssignPostResponse200 = {
@@ -135807,6 +140011,136 @@ export const useEvaluateProofOfAddressApiV1VerificationInquiriesInquiryIdProofOf
         TContext
       > => {
       return useMutation(getEvaluateProofOfAddressApiV1VerificationInquiriesInquiryIdProofOfAddressPostMutationOptions(options), queryClient);
+    }
+
+export type revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse200 = {
+  data: InquiryRead
+  status: 200
+}
+
+export type revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponseSuccess = (revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse200) & {
+  headers: Headers;
+};
+export type revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponseError = (revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse400 | revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse401 | revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse403 | revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse404 | revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse409 | revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse422 | revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse429) & {
+  headers: Headers;
+};
+
+export type revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse = (revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponseSuccess | revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponseError)
+
+export const getRevokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostUrl = (inquiryId: string,
+    params?: RevokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/verification/inquiries/${inquiryId}/applicant-access/revoke?${stringifiedParams}` : `/api/v1/verification/inquiries/${inquiryId}/applicant-access/revoke`
+}
+
+/**
+ * Use when a link went to the wrong person or a session may be compromised. Then issue a new link.
+ * @summary Revoke all applicant links and sessions
+ */
+export const revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePost = async (inquiryId: string,
+    params?: RevokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostParams, options?: Parameters<typeof customInstance>[1]): Promise<revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse> => {
+
+  return customInstance<revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostResponse>(getRevokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostUrl(inquiryId,params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRevokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePost>>, TError,{inquiryId: string;params?: RevokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePost>>, TError,{inquiryId: string;params?: RevokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostParams}, TContext> => {
+
+const mutationKey = ['revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePost>>, {inquiryId: string;params?: RevokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostParams}> = (props) => {
+          const {inquiryId,params} = props ?? {};
+
+          return  revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePost(inquiryId,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostMutationResult = NonNullable<Awaited<ReturnType<typeof revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePost>>>
+
+    export type RevokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostMutationError = ErrorResponse
+
+    /**
+ * @summary Revoke all applicant links and sessions
+ */
+export const useRevokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePost>>, TError,{inquiryId: string;params?: RevokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePost>>,
+        TError,
+        {inquiryId: string;params?: RevokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostParams},
+        TContext
+      > => {
+      return useMutation(getRevokeApplicantAccessApiV1VerificationInquiriesInquiryIdApplicantAccessRevokePostMutationOptions(options), queryClient);
     }
 
 export type placeLegalHoldApiV1VerificationInquiriesInquiryIdLegalHoldPostResponse200 = {
@@ -138984,7 +143318,7 @@ export type submitApplicantStepApiV1VerifySessionStepsStepTypePostResponseError 
 
 export type submitApplicantStepApiV1VerifySessionStepsStepTypePostResponse = (submitApplicantStepApiV1VerifySessionStepsStepTypePostResponseSuccess | submitApplicantStepApiV1VerifySessionStepsStepTypePostResponseError)
 
-export const getSubmitApplicantStepApiV1VerifySessionStepsStepTypePostUrl = (stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration',) => {
+export const getSubmitApplicantStepApiV1VerifySessionStepsStepTypePostUrl = (stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident',) => {
 
 
 
@@ -138995,7 +143329,7 @@ export const getSubmitApplicantStepApiV1VerifySessionStepsStepTypePostUrl = (ste
 /**
  * @summary Submit an applicant step
  */
-export const submitApplicantStepApiV1VerifySessionStepsStepTypePost = async (stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration',
+export const submitApplicantStepApiV1VerifySessionStepsStepTypePost = async (stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident',
     applicantStepSubmit: ApplicantStepSubmit, options?: Parameters<typeof customInstance>[1]): Promise<submitApplicantStepApiV1VerifySessionStepsStepTypePostResponse> => {
 
   return customInstance<submitApplicantStepApiV1VerifySessionStepsStepTypePostResponse>(getSubmitApplicantStepApiV1VerifySessionStepsStepTypePostUrl(stepType),
@@ -139012,8 +143346,8 @@ export const submitApplicantStepApiV1VerifySessionStepsStepTypePost = async (ste
 
 
 export const getSubmitApplicantStepApiV1VerifySessionStepsStepTypePostMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitApplicantStepApiV1VerifySessionStepsStepTypePost>>, TError,{stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration';data: ApplicantStepSubmit}, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof submitApplicantStepApiV1VerifySessionStepsStepTypePost>>, TError,{stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration';data: ApplicantStepSubmit}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitApplicantStepApiV1VerifySessionStepsStepTypePost>>, TError,{stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident';data: ApplicantStepSubmit}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitApplicantStepApiV1VerifySessionStepsStepTypePost>>, TError,{stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident';data: ApplicantStepSubmit}, TContext> => {
 
 const mutationKey = ['submitApplicantStepApiV1VerifySessionStepsStepTypePost'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -139025,7 +143359,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitApplicantStepApiV1VerifySessionStepsStepTypePost>>, {stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration';data: ApplicantStepSubmit}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitApplicantStepApiV1VerifySessionStepsStepTypePost>>, {stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident';data: ApplicantStepSubmit}> = (props) => {
           const {stepType,data} = props ?? {};
 
           return  submitApplicantStepApiV1VerifySessionStepsStepTypePost(stepType,data,requestOptions)
@@ -139046,14 +143380,649 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Submit an applicant step
  */
 export const useSubmitApplicantStepApiV1VerifySessionStepsStepTypePost = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitApplicantStepApiV1VerifySessionStepsStepTypePost>>, TError,{stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration';data: ApplicantStepSubmit}, TContext>, request?: SecondParameter<typeof customInstance>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitApplicantStepApiV1VerifySessionStepsStepTypePost>>, TError,{stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident';data: ApplicantStepSubmit}, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof submitApplicantStepApiV1VerifySessionStepsStepTypePost>>,
         TError,
-        {stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration';data: ApplicantStepSubmit},
+        {stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident';data: ApplicantStepSubmit},
         TContext
       > => {
       return useMutation(getSubmitApplicantStepApiV1VerifySessionStepsStepTypePostMutationOptions(options), queryClient);
+    }
+
+export type uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse200 = {
+  data: ApplicantInquiryView
+  status: 200
+}
+
+export type uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponseSuccess = (uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse200) & {
+  headers: Headers;
+};
+export type uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponseError = (uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse400 | uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse401 | uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse403 | uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse404 | uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse409 | uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse422 | uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse429) & {
+  headers: Headers;
+};
+
+export type uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse = (uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponseSuccess | uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponseError)
+
+export const getUploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostUrl = (stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident',) => {
+
+
+
+
+  return `/api/v1/verify/session/steps/${stepType}/upload`
+}
+
+/**
+ * Multipart form with a `file` field (JPEG, PNG, WebP or PDF, up to 20 MB). For document, selfie, liveness and proof_of_address steps. The file is validated, malware-scanned and stored by DeepSense, then attached to the step as its evidence; document and proof-of-address files are queued for OCR extraction.
+ * @summary Upload a photo or PDF for a step
+ */
+export const uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPost = async (stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident',
+    uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostBody: UploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostBody, options?: Parameters<typeof customInstance>[1]): Promise<uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse> => {
+    const formData = new FormData();
+formData.append(`file`, uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostBody.file);
+
+  return customInstance<uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostResponse>(getUploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostUrl(stepType),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getUploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPost>>, TError,{stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident';data: UploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPost>>, TError,{stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident';data: UploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostBody}, TContext> => {
+
+const mutationKey = ['uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPost>>, {stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident';data: UploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostBody}> = (props) => {
+          const {stepType,data} = props ?? {};
+
+          return  uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPost(stepType,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostMutationResult = NonNullable<Awaited<ReturnType<typeof uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPost>>>
+    export type UploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostMutationBody = UploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostBody
+    export type UploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostMutationError = ErrorResponse
+
+    /**
+ * @summary Upload a photo or PDF for a step
+ */
+export const useUploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPost>>, TError,{stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident';data: UploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostBody}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPost>>,
+        TError,
+        {stepType: 'document' | 'selfie' | 'liveness' | 'face_match' | 'kyc_registry' | 'kyb_registry' | 'screening' | 'proof_of_address' | 'questionnaire' | 'phone' | 'email' | 'consent' | 'ubo_declaration' | 'video_ident';data: UploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostBody},
+        TContext
+      > => {
+      return useMutation(getUploadApplicantStepApiV1VerifySessionStepsStepTypeUploadPostMutationOptions(options), queryClient);
+    }
+
+export type getApplicantVideoApiV1VerifySessionVideoGetResponse200 = {
+  data: ApplicantVideoSessionView | null
+  status: 200
+}
+
+export type getApplicantVideoApiV1VerifySessionVideoGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getApplicantVideoApiV1VerifySessionVideoGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getApplicantVideoApiV1VerifySessionVideoGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getApplicantVideoApiV1VerifySessionVideoGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getApplicantVideoApiV1VerifySessionVideoGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type getApplicantVideoApiV1VerifySessionVideoGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type getApplicantVideoApiV1VerifySessionVideoGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type getApplicantVideoApiV1VerifySessionVideoGetResponseSuccess = (getApplicantVideoApiV1VerifySessionVideoGetResponse200) & {
+  headers: Headers;
+};
+export type getApplicantVideoApiV1VerifySessionVideoGetResponseError = (getApplicantVideoApiV1VerifySessionVideoGetResponse400 | getApplicantVideoApiV1VerifySessionVideoGetResponse401 | getApplicantVideoApiV1VerifySessionVideoGetResponse403 | getApplicantVideoApiV1VerifySessionVideoGetResponse404 | getApplicantVideoApiV1VerifySessionVideoGetResponse409 | getApplicantVideoApiV1VerifySessionVideoGetResponse422 | getApplicantVideoApiV1VerifySessionVideoGetResponse429) & {
+  headers: Headers;
+};
+
+export type getApplicantVideoApiV1VerifySessionVideoGetResponse = (getApplicantVideoApiV1VerifySessionVideoGetResponseSuccess | getApplicantVideoApiV1VerifySessionVideoGetResponseError)
+
+export const getGetApplicantVideoApiV1VerifySessionVideoGetUrl = () => {
+
+
+
+
+  return `/api/v1/verify/session/video`
+}
+
+/**
+ * @summary Get the applicant's video call
+ */
+export const getApplicantVideoApiV1VerifySessionVideoGet = async ( options?: Parameters<typeof customInstance>[1]): Promise<getApplicantVideoApiV1VerifySessionVideoGetResponse> => {
+
+  return customInstance<getApplicantVideoApiV1VerifySessionVideoGetResponse>(getGetApplicantVideoApiV1VerifySessionVideoGetUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetApplicantVideoApiV1VerifySessionVideoGetQueryKey = () => {
+    return [
+    `/api/v1/verify/session/video`
+    ] as const;
+    }
+
+
+export const getGetApplicantVideoApiV1VerifySessionVideoGetQueryOptions = <TData = Awaited<ReturnType<typeof getApplicantVideoApiV1VerifySessionVideoGet>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApplicantVideoApiV1VerifySessionVideoGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApplicantVideoApiV1VerifySessionVideoGetQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApplicantVideoApiV1VerifySessionVideoGet>>> = ({ signal }) => getApplicantVideoApiV1VerifySessionVideoGet({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApplicantVideoApiV1VerifySessionVideoGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetApplicantVideoApiV1VerifySessionVideoGetQueryResult = NonNullable<Awaited<ReturnType<typeof getApplicantVideoApiV1VerifySessionVideoGet>>>
+export type GetApplicantVideoApiV1VerifySessionVideoGetQueryError = ErrorResponse
+
+
+export function useGetApplicantVideoApiV1VerifySessionVideoGet<TData = Awaited<ReturnType<typeof getApplicantVideoApiV1VerifySessionVideoGet>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApplicantVideoApiV1VerifySessionVideoGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApplicantVideoApiV1VerifySessionVideoGet>>,
+          TError,
+          Awaited<ReturnType<typeof getApplicantVideoApiV1VerifySessionVideoGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetApplicantVideoApiV1VerifySessionVideoGet<TData = Awaited<ReturnType<typeof getApplicantVideoApiV1VerifySessionVideoGet>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApplicantVideoApiV1VerifySessionVideoGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApplicantVideoApiV1VerifySessionVideoGet>>,
+          TError,
+          Awaited<ReturnType<typeof getApplicantVideoApiV1VerifySessionVideoGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetApplicantVideoApiV1VerifySessionVideoGet<TData = Awaited<ReturnType<typeof getApplicantVideoApiV1VerifySessionVideoGet>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApplicantVideoApiV1VerifySessionVideoGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the applicant's video call
+ */
+
+export function useGetApplicantVideoApiV1VerifySessionVideoGet<TData = Awaited<ReturnType<typeof getApplicantVideoApiV1VerifySessionVideoGet>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApplicantVideoApiV1VerifySessionVideoGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetApplicantVideoApiV1VerifySessionVideoGetQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type bookApplicantVideoApiV1VerifySessionVideoPostResponse201 = {
+  data: ApplicantVideoSessionView
+  status: 201
+}
+
+export type bookApplicantVideoApiV1VerifySessionVideoPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type bookApplicantVideoApiV1VerifySessionVideoPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type bookApplicantVideoApiV1VerifySessionVideoPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type bookApplicantVideoApiV1VerifySessionVideoPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type bookApplicantVideoApiV1VerifySessionVideoPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type bookApplicantVideoApiV1VerifySessionVideoPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type bookApplicantVideoApiV1VerifySessionVideoPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type bookApplicantVideoApiV1VerifySessionVideoPostResponseSuccess = (bookApplicantVideoApiV1VerifySessionVideoPostResponse201) & {
+  headers: Headers;
+};
+export type bookApplicantVideoApiV1VerifySessionVideoPostResponseError = (bookApplicantVideoApiV1VerifySessionVideoPostResponse400 | bookApplicantVideoApiV1VerifySessionVideoPostResponse401 | bookApplicantVideoApiV1VerifySessionVideoPostResponse403 | bookApplicantVideoApiV1VerifySessionVideoPostResponse404 | bookApplicantVideoApiV1VerifySessionVideoPostResponse409 | bookApplicantVideoApiV1VerifySessionVideoPostResponse422 | bookApplicantVideoApiV1VerifySessionVideoPostResponse429) & {
+  headers: Headers;
+};
+
+export type bookApplicantVideoApiV1VerifySessionVideoPostResponse = (bookApplicantVideoApiV1VerifySessionVideoPostResponseSuccess | bookApplicantVideoApiV1VerifySessionVideoPostResponseError)
+
+export const getBookApplicantVideoApiV1VerifySessionVideoPostUrl = () => {
+
+
+
+
+  return `/api/v1/verify/session/video`
+}
+
+/**
+ * @summary Book a video identification call
+ */
+export const bookApplicantVideoApiV1VerifySessionVideoPost = async (videoSessionBook: VideoSessionBook, options?: Parameters<typeof customInstance>[1]): Promise<bookApplicantVideoApiV1VerifySessionVideoPostResponse> => {
+
+  return customInstance<bookApplicantVideoApiV1VerifySessionVideoPostResponse>(getBookApplicantVideoApiV1VerifySessionVideoPostUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(videoSessionBook)
+  }
+);}
+
+
+
+
+
+export const getBookApplicantVideoApiV1VerifySessionVideoPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bookApplicantVideoApiV1VerifySessionVideoPost>>, TError,{data: VideoSessionBook}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof bookApplicantVideoApiV1VerifySessionVideoPost>>, TError,{data: VideoSessionBook}, TContext> => {
+
+const mutationKey = ['bookApplicantVideoApiV1VerifySessionVideoPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bookApplicantVideoApiV1VerifySessionVideoPost>>, {data: VideoSessionBook}> = (props) => {
+          const {data} = props ?? {};
+
+          return  bookApplicantVideoApiV1VerifySessionVideoPost(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BookApplicantVideoApiV1VerifySessionVideoPostMutationResult = NonNullable<Awaited<ReturnType<typeof bookApplicantVideoApiV1VerifySessionVideoPost>>>
+    export type BookApplicantVideoApiV1VerifySessionVideoPostMutationBody = VideoSessionBook
+    export type BookApplicantVideoApiV1VerifySessionVideoPostMutationError = ErrorResponse
+
+    /**
+ * @summary Book a video identification call
+ */
+export const useBookApplicantVideoApiV1VerifySessionVideoPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bookApplicantVideoApiV1VerifySessionVideoPost>>, TError,{data: VideoSessionBook}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof bookApplicantVideoApiV1VerifySessionVideoPost>>,
+        TError,
+        {data: VideoSessionBook},
+        TContext
+      > => {
+      return useMutation(getBookApplicantVideoApiV1VerifySessionVideoPostMutationOptions(options), queryClient);
+    }
+
+export type cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type cancelApplicantVideoApiV1VerifySessionVideoDeleteResponseSuccess = (cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse204) & {
+  headers: Headers;
+};
+export type cancelApplicantVideoApiV1VerifySessionVideoDeleteResponseError = (cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse400 | cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse401 | cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse403 | cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse404 | cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse409 | cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse422 | cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse429) & {
+  headers: Headers;
+};
+
+export type cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse = (cancelApplicantVideoApiV1VerifySessionVideoDeleteResponseSuccess | cancelApplicantVideoApiV1VerifySessionVideoDeleteResponseError)
+
+export const getCancelApplicantVideoApiV1VerifySessionVideoDeleteUrl = () => {
+
+
+
+
+  return `/api/v1/verify/session/video`
+}
+
+/**
+ * @summary Cancel the applicant's booked video call
+ */
+export const cancelApplicantVideoApiV1VerifySessionVideoDelete = async ( options?: Parameters<typeof customInstance>[1]): Promise<cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse> => {
+
+  return customInstance<cancelApplicantVideoApiV1VerifySessionVideoDeleteResponse>(getCancelApplicantVideoApiV1VerifySessionVideoDeleteUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelApplicantVideoApiV1VerifySessionVideoDeleteMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelApplicantVideoApiV1VerifySessionVideoDelete>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelApplicantVideoApiV1VerifySessionVideoDelete>>, TError,void, TContext> => {
+
+const mutationKey = ['cancelApplicantVideoApiV1VerifySessionVideoDelete'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelApplicantVideoApiV1VerifySessionVideoDelete>>, void> = () => {
+
+
+          return  cancelApplicantVideoApiV1VerifySessionVideoDelete(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelApplicantVideoApiV1VerifySessionVideoDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof cancelApplicantVideoApiV1VerifySessionVideoDelete>>>
+
+    export type CancelApplicantVideoApiV1VerifySessionVideoDeleteMutationError = ErrorResponse
+
+    /**
+ * @summary Cancel the applicant's booked video call
+ */
+export const useCancelApplicantVideoApiV1VerifySessionVideoDelete = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelApplicantVideoApiV1VerifySessionVideoDelete>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelApplicantVideoApiV1VerifySessionVideoDelete>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCancelApplicantVideoApiV1VerifySessionVideoDeleteMutationOptions(options), queryClient);
+    }
+
+export type applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse200 = {
+  data: VideoJoinTokenRead
+  status: 200
+}
+
+export type applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponseSuccess = (applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse200) & {
+  headers: Headers;
+};
+export type applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponseError = (applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse400 | applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse401 | applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse403 | applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse404 | applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse409 | applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse422 | applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse429) & {
+  headers: Headers;
+};
+
+export type applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse = (applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponseSuccess | applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponseError)
+
+export const getApplicantJoinTokenApiV1VerifySessionVideoJoinTokenPostUrl = () => {
+
+
+
+
+  return `/api/v1/verify/session/video/join-token`
+}
+
+/**
+ * Available once the agent has started the call. Returned in the body only; never in a URL.
+ * @summary Get a short-lived join token for the applicant's call
+ */
+export const applicantJoinTokenApiV1VerifySessionVideoJoinTokenPost = async ( options?: Parameters<typeof customInstance>[1]): Promise<applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse> => {
+
+  return customInstance<applicantJoinTokenApiV1VerifySessionVideoJoinTokenPostResponse>(getApplicantJoinTokenApiV1VerifySessionVideoJoinTokenPostUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getApplicantJoinTokenApiV1VerifySessionVideoJoinTokenPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof applicantJoinTokenApiV1VerifySessionVideoJoinTokenPost>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof applicantJoinTokenApiV1VerifySessionVideoJoinTokenPost>>, TError,void, TContext> => {
+
+const mutationKey = ['applicantJoinTokenApiV1VerifySessionVideoJoinTokenPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof applicantJoinTokenApiV1VerifySessionVideoJoinTokenPost>>, void> = () => {
+
+
+          return  applicantJoinTokenApiV1VerifySessionVideoJoinTokenPost(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApplicantJoinTokenApiV1VerifySessionVideoJoinTokenPostMutationResult = NonNullable<Awaited<ReturnType<typeof applicantJoinTokenApiV1VerifySessionVideoJoinTokenPost>>>
+
+    export type ApplicantJoinTokenApiV1VerifySessionVideoJoinTokenPostMutationError = ErrorResponse
+
+    /**
+ * @summary Get a short-lived join token for the applicant's call
+ */
+export const useApplicantJoinTokenApiV1VerifySessionVideoJoinTokenPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof applicantJoinTokenApiV1VerifySessionVideoJoinTokenPost>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof applicantJoinTokenApiV1VerifySessionVideoJoinTokenPost>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getApplicantJoinTokenApiV1VerifySessionVideoJoinTokenPostMutationOptions(options), queryClient);
     }
 
 export type listThresholdsApiV1TravelRuleThresholdsGetResponse200 = {
@@ -142889,6 +147858,7964 @@ export const useSyncTransferApiV1TravelRuleTransfersTransferIdSyncPost = <TError
       return useMutation(getSyncTransferApiV1TravelRuleTransfersTransferIdSyncPostMutationOptions(options), queryClient);
     }
 
+export type getOverviewApiV1CryptoOverviewGetResponse200 = {
+  data: GetOverviewApiV1CryptoOverviewGet200
+  status: 200
+}
+
+export type getOverviewApiV1CryptoOverviewGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getOverviewApiV1CryptoOverviewGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getOverviewApiV1CryptoOverviewGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getOverviewApiV1CryptoOverviewGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getOverviewApiV1CryptoOverviewGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type getOverviewApiV1CryptoOverviewGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type getOverviewApiV1CryptoOverviewGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type getOverviewApiV1CryptoOverviewGetResponseSuccess = (getOverviewApiV1CryptoOverviewGetResponse200) & {
+  headers: Headers;
+};
+export type getOverviewApiV1CryptoOverviewGetResponseError = (getOverviewApiV1CryptoOverviewGetResponse400 | getOverviewApiV1CryptoOverviewGetResponse401 | getOverviewApiV1CryptoOverviewGetResponse403 | getOverviewApiV1CryptoOverviewGetResponse404 | getOverviewApiV1CryptoOverviewGetResponse409 | getOverviewApiV1CryptoOverviewGetResponse422 | getOverviewApiV1CryptoOverviewGetResponse429) & {
+  headers: Headers;
+};
+
+export type getOverviewApiV1CryptoOverviewGetResponse = (getOverviewApiV1CryptoOverviewGetResponseSuccess | getOverviewApiV1CryptoOverviewGetResponseError)
+
+export const getGetOverviewApiV1CryptoOverviewGetUrl = (params?: GetOverviewApiV1CryptoOverviewGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/overview?${stringifiedParams}` : `/api/v1/crypto/overview`
+}
+
+/**
+ * @summary Crypto forensics overview
+ */
+export const getOverviewApiV1CryptoOverviewGet = async (params?: GetOverviewApiV1CryptoOverviewGetParams, options?: Parameters<typeof customInstance>[1]): Promise<getOverviewApiV1CryptoOverviewGetResponse> => {
+
+  return customInstance<getOverviewApiV1CryptoOverviewGetResponse>(getGetOverviewApiV1CryptoOverviewGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOverviewApiV1CryptoOverviewGetQueryKey = (params?: GetOverviewApiV1CryptoOverviewGetParams,) => {
+    return [
+    `/api/v1/crypto/overview`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetOverviewApiV1CryptoOverviewGetQueryOptions = <TData = Awaited<ReturnType<typeof getOverviewApiV1CryptoOverviewGet>>, TError = ErrorResponse>(params?: GetOverviewApiV1CryptoOverviewGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOverviewApiV1CryptoOverviewGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOverviewApiV1CryptoOverviewGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOverviewApiV1CryptoOverviewGet>>> = ({ signal }) => getOverviewApiV1CryptoOverviewGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOverviewApiV1CryptoOverviewGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOverviewApiV1CryptoOverviewGetQueryResult = NonNullable<Awaited<ReturnType<typeof getOverviewApiV1CryptoOverviewGet>>>
+export type GetOverviewApiV1CryptoOverviewGetQueryError = ErrorResponse
+
+
+export function useGetOverviewApiV1CryptoOverviewGet<TData = Awaited<ReturnType<typeof getOverviewApiV1CryptoOverviewGet>>, TError = ErrorResponse>(
+ params: undefined |  GetOverviewApiV1CryptoOverviewGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOverviewApiV1CryptoOverviewGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOverviewApiV1CryptoOverviewGet>>,
+          TError,
+          Awaited<ReturnType<typeof getOverviewApiV1CryptoOverviewGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOverviewApiV1CryptoOverviewGet<TData = Awaited<ReturnType<typeof getOverviewApiV1CryptoOverviewGet>>, TError = ErrorResponse>(
+ params?: GetOverviewApiV1CryptoOverviewGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOverviewApiV1CryptoOverviewGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOverviewApiV1CryptoOverviewGet>>,
+          TError,
+          Awaited<ReturnType<typeof getOverviewApiV1CryptoOverviewGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOverviewApiV1CryptoOverviewGet<TData = Awaited<ReturnType<typeof getOverviewApiV1CryptoOverviewGet>>, TError = ErrorResponse>(
+ params?: GetOverviewApiV1CryptoOverviewGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOverviewApiV1CryptoOverviewGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Crypto forensics overview
+ */
+
+export function useGetOverviewApiV1CryptoOverviewGet<TData = Awaited<ReturnType<typeof getOverviewApiV1CryptoOverviewGet>>, TError = ErrorResponse>(
+ params?: GetOverviewApiV1CryptoOverviewGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOverviewApiV1CryptoOverviewGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOverviewApiV1CryptoOverviewGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listChainsApiV1CryptoChainsGetResponse200 = {
+  data: ChainRead[]
+  status: 200
+}
+
+export type listChainsApiV1CryptoChainsGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listChainsApiV1CryptoChainsGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listChainsApiV1CryptoChainsGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listChainsApiV1CryptoChainsGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listChainsApiV1CryptoChainsGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listChainsApiV1CryptoChainsGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listChainsApiV1CryptoChainsGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listChainsApiV1CryptoChainsGetResponseSuccess = (listChainsApiV1CryptoChainsGetResponse200) & {
+  headers: Headers;
+};
+export type listChainsApiV1CryptoChainsGetResponseError = (listChainsApiV1CryptoChainsGetResponse400 | listChainsApiV1CryptoChainsGetResponse401 | listChainsApiV1CryptoChainsGetResponse403 | listChainsApiV1CryptoChainsGetResponse404 | listChainsApiV1CryptoChainsGetResponse409 | listChainsApiV1CryptoChainsGetResponse422 | listChainsApiV1CryptoChainsGetResponse429) & {
+  headers: Headers;
+};
+
+export type listChainsApiV1CryptoChainsGetResponse = (listChainsApiV1CryptoChainsGetResponseSuccess | listChainsApiV1CryptoChainsGetResponseError)
+
+export const getListChainsApiV1CryptoChainsGetUrl = () => {
+
+
+
+
+  return `/api/v1/crypto/chains`
+}
+
+/**
+ * @summary Supported chains
+ */
+export const listChainsApiV1CryptoChainsGet = async ( options?: Parameters<typeof customInstance>[1]): Promise<listChainsApiV1CryptoChainsGetResponse> => {
+
+  return customInstance<listChainsApiV1CryptoChainsGetResponse>(getListChainsApiV1CryptoChainsGetUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListChainsApiV1CryptoChainsGetQueryKey = () => {
+    return [
+    `/api/v1/crypto/chains`
+    ] as const;
+    }
+
+
+export const getListChainsApiV1CryptoChainsGetQueryOptions = <TData = Awaited<ReturnType<typeof listChainsApiV1CryptoChainsGet>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChainsApiV1CryptoChainsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListChainsApiV1CryptoChainsGetQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listChainsApiV1CryptoChainsGet>>> = ({ signal }) => listChainsApiV1CryptoChainsGet({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listChainsApiV1CryptoChainsGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListChainsApiV1CryptoChainsGetQueryResult = NonNullable<Awaited<ReturnType<typeof listChainsApiV1CryptoChainsGet>>>
+export type ListChainsApiV1CryptoChainsGetQueryError = ErrorResponse
+
+
+export function useListChainsApiV1CryptoChainsGet<TData = Awaited<ReturnType<typeof listChainsApiV1CryptoChainsGet>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChainsApiV1CryptoChainsGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listChainsApiV1CryptoChainsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listChainsApiV1CryptoChainsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListChainsApiV1CryptoChainsGet<TData = Awaited<ReturnType<typeof listChainsApiV1CryptoChainsGet>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChainsApiV1CryptoChainsGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listChainsApiV1CryptoChainsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listChainsApiV1CryptoChainsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListChainsApiV1CryptoChainsGet<TData = Awaited<ReturnType<typeof listChainsApiV1CryptoChainsGet>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChainsApiV1CryptoChainsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Supported chains
+ */
+
+export function useListChainsApiV1CryptoChainsGet<TData = Awaited<ReturnType<typeof listChainsApiV1CryptoChainsGet>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChainsApiV1CryptoChainsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListChainsApiV1CryptoChainsGetQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type referenceApiV1CryptoReferenceGetResponse200 = {
+  data: CryptoReferenceRead
+  status: 200
+}
+
+export type referenceApiV1CryptoReferenceGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type referenceApiV1CryptoReferenceGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type referenceApiV1CryptoReferenceGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type referenceApiV1CryptoReferenceGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type referenceApiV1CryptoReferenceGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type referenceApiV1CryptoReferenceGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type referenceApiV1CryptoReferenceGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type referenceApiV1CryptoReferenceGetResponseSuccess = (referenceApiV1CryptoReferenceGetResponse200) & {
+  headers: Headers;
+};
+export type referenceApiV1CryptoReferenceGetResponseError = (referenceApiV1CryptoReferenceGetResponse400 | referenceApiV1CryptoReferenceGetResponse401 | referenceApiV1CryptoReferenceGetResponse403 | referenceApiV1CryptoReferenceGetResponse404 | referenceApiV1CryptoReferenceGetResponse409 | referenceApiV1CryptoReferenceGetResponse422 | referenceApiV1CryptoReferenceGetResponse429) & {
+  headers: Headers;
+};
+
+export type referenceApiV1CryptoReferenceGetResponse = (referenceApiV1CryptoReferenceGetResponseSuccess | referenceApiV1CryptoReferenceGetResponseError)
+
+export const getReferenceApiV1CryptoReferenceGetUrl = () => {
+
+
+
+
+  return `/api/v1/crypto/reference`
+}
+
+/**
+ * Sanctioned designations come from sanctions lists, so tenants are not offered that category.
+ * @summary Option lists for forms
+ */
+export const referenceApiV1CryptoReferenceGet = async ( options?: Parameters<typeof customInstance>[1]): Promise<referenceApiV1CryptoReferenceGetResponse> => {
+
+  return customInstance<referenceApiV1CryptoReferenceGetResponse>(getReferenceApiV1CryptoReferenceGetUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getReferenceApiV1CryptoReferenceGetQueryKey = () => {
+    return [
+    `/api/v1/crypto/reference`
+    ] as const;
+    }
+
+
+export const getReferenceApiV1CryptoReferenceGetQueryOptions = <TData = Awaited<ReturnType<typeof referenceApiV1CryptoReferenceGet>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referenceApiV1CryptoReferenceGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getReferenceApiV1CryptoReferenceGetQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof referenceApiV1CryptoReferenceGet>>> = ({ signal }) => referenceApiV1CryptoReferenceGet({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof referenceApiV1CryptoReferenceGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ReferenceApiV1CryptoReferenceGetQueryResult = NonNullable<Awaited<ReturnType<typeof referenceApiV1CryptoReferenceGet>>>
+export type ReferenceApiV1CryptoReferenceGetQueryError = ErrorResponse
+
+
+export function useReferenceApiV1CryptoReferenceGet<TData = Awaited<ReturnType<typeof referenceApiV1CryptoReferenceGet>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof referenceApiV1CryptoReferenceGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof referenceApiV1CryptoReferenceGet>>,
+          TError,
+          Awaited<ReturnType<typeof referenceApiV1CryptoReferenceGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReferenceApiV1CryptoReferenceGet<TData = Awaited<ReturnType<typeof referenceApiV1CryptoReferenceGet>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referenceApiV1CryptoReferenceGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof referenceApiV1CryptoReferenceGet>>,
+          TError,
+          Awaited<ReturnType<typeof referenceApiV1CryptoReferenceGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useReferenceApiV1CryptoReferenceGet<TData = Awaited<ReturnType<typeof referenceApiV1CryptoReferenceGet>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referenceApiV1CryptoReferenceGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Option lists for forms
+ */
+
+export function useReferenceApiV1CryptoReferenceGet<TData = Awaited<ReturnType<typeof referenceApiV1CryptoReferenceGet>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof referenceApiV1CryptoReferenceGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getReferenceApiV1CryptoReferenceGetQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listTypologiesApiV1CryptoTypologiesGetResponse200 = {
+  data: TypologyRead[]
+  status: 200
+}
+
+export type listTypologiesApiV1CryptoTypologiesGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listTypologiesApiV1CryptoTypologiesGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listTypologiesApiV1CryptoTypologiesGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listTypologiesApiV1CryptoTypologiesGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listTypologiesApiV1CryptoTypologiesGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listTypologiesApiV1CryptoTypologiesGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listTypologiesApiV1CryptoTypologiesGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listTypologiesApiV1CryptoTypologiesGetResponseSuccess = (listTypologiesApiV1CryptoTypologiesGetResponse200) & {
+  headers: Headers;
+};
+export type listTypologiesApiV1CryptoTypologiesGetResponseError = (listTypologiesApiV1CryptoTypologiesGetResponse400 | listTypologiesApiV1CryptoTypologiesGetResponse401 | listTypologiesApiV1CryptoTypologiesGetResponse403 | listTypologiesApiV1CryptoTypologiesGetResponse404 | listTypologiesApiV1CryptoTypologiesGetResponse409 | listTypologiesApiV1CryptoTypologiesGetResponse422 | listTypologiesApiV1CryptoTypologiesGetResponse429) & {
+  headers: Headers;
+};
+
+export type listTypologiesApiV1CryptoTypologiesGetResponse = (listTypologiesApiV1CryptoTypologiesGetResponseSuccess | listTypologiesApiV1CryptoTypologiesGetResponseError)
+
+export const getListTypologiesApiV1CryptoTypologiesGetUrl = () => {
+
+
+
+
+  return `/api/v1/crypto/typologies`
+}
+
+/**
+ * @summary Scam typology library
+ */
+export const listTypologiesApiV1CryptoTypologiesGet = async ( options?: Parameters<typeof customInstance>[1]): Promise<listTypologiesApiV1CryptoTypologiesGetResponse> => {
+
+  return customInstance<listTypologiesApiV1CryptoTypologiesGetResponse>(getListTypologiesApiV1CryptoTypologiesGetUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListTypologiesApiV1CryptoTypologiesGetQueryKey = () => {
+    return [
+    `/api/v1/crypto/typologies`
+    ] as const;
+    }
+
+
+export const getListTypologiesApiV1CryptoTypologiesGetQueryOptions = <TData = Awaited<ReturnType<typeof listTypologiesApiV1CryptoTypologiesGet>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTypologiesApiV1CryptoTypologiesGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTypologiesApiV1CryptoTypologiesGetQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTypologiesApiV1CryptoTypologiesGet>>> = ({ signal }) => listTypologiesApiV1CryptoTypologiesGet({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTypologiesApiV1CryptoTypologiesGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListTypologiesApiV1CryptoTypologiesGetQueryResult = NonNullable<Awaited<ReturnType<typeof listTypologiesApiV1CryptoTypologiesGet>>>
+export type ListTypologiesApiV1CryptoTypologiesGetQueryError = ErrorResponse
+
+
+export function useListTypologiesApiV1CryptoTypologiesGet<TData = Awaited<ReturnType<typeof listTypologiesApiV1CryptoTypologiesGet>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTypologiesApiV1CryptoTypologiesGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTypologiesApiV1CryptoTypologiesGet>>,
+          TError,
+          Awaited<ReturnType<typeof listTypologiesApiV1CryptoTypologiesGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListTypologiesApiV1CryptoTypologiesGet<TData = Awaited<ReturnType<typeof listTypologiesApiV1CryptoTypologiesGet>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTypologiesApiV1CryptoTypologiesGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTypologiesApiV1CryptoTypologiesGet>>,
+          TError,
+          Awaited<ReturnType<typeof listTypologiesApiV1CryptoTypologiesGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListTypologiesApiV1CryptoTypologiesGet<TData = Awaited<ReturnType<typeof listTypologiesApiV1CryptoTypologiesGet>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTypologiesApiV1CryptoTypologiesGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Scam typology library
+ */
+
+export function useListTypologiesApiV1CryptoTypologiesGet<TData = Awaited<ReturnType<typeof listTypologiesApiV1CryptoTypologiesGet>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTypologiesApiV1CryptoTypologiesGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListTypologiesApiV1CryptoTypologiesGetQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getTypologyApiV1CryptoTypologiesKeyGetResponse200 = {
+  data: TypologyRead
+  status: 200
+}
+
+export type getTypologyApiV1CryptoTypologiesKeyGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getTypologyApiV1CryptoTypologiesKeyGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getTypologyApiV1CryptoTypologiesKeyGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getTypologyApiV1CryptoTypologiesKeyGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getTypologyApiV1CryptoTypologiesKeyGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type getTypologyApiV1CryptoTypologiesKeyGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type getTypologyApiV1CryptoTypologiesKeyGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type getTypologyApiV1CryptoTypologiesKeyGetResponseSuccess = (getTypologyApiV1CryptoTypologiesKeyGetResponse200) & {
+  headers: Headers;
+};
+export type getTypologyApiV1CryptoTypologiesKeyGetResponseError = (getTypologyApiV1CryptoTypologiesKeyGetResponse400 | getTypologyApiV1CryptoTypologiesKeyGetResponse401 | getTypologyApiV1CryptoTypologiesKeyGetResponse403 | getTypologyApiV1CryptoTypologiesKeyGetResponse404 | getTypologyApiV1CryptoTypologiesKeyGetResponse409 | getTypologyApiV1CryptoTypologiesKeyGetResponse422 | getTypologyApiV1CryptoTypologiesKeyGetResponse429) & {
+  headers: Headers;
+};
+
+export type getTypologyApiV1CryptoTypologiesKeyGetResponse = (getTypologyApiV1CryptoTypologiesKeyGetResponseSuccess | getTypologyApiV1CryptoTypologiesKeyGetResponseError)
+
+export const getGetTypologyApiV1CryptoTypologiesKeyGetUrl = (key: string,) => {
+
+
+
+
+  return `/api/v1/crypto/typologies/${key}`
+}
+
+/**
+ * @summary One scam typology
+ */
+export const getTypologyApiV1CryptoTypologiesKeyGet = async (key: string, options?: Parameters<typeof customInstance>[1]): Promise<getTypologyApiV1CryptoTypologiesKeyGetResponse> => {
+
+  return customInstance<getTypologyApiV1CryptoTypologiesKeyGetResponse>(getGetTypologyApiV1CryptoTypologiesKeyGetUrl(key),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTypologyApiV1CryptoTypologiesKeyGetQueryKey = (key: string,) => {
+    return [
+    `/api/v1/crypto/typologies/${key}`
+    ] as const;
+    }
+
+
+export const getGetTypologyApiV1CryptoTypologiesKeyGetQueryOptions = <TData = Awaited<ReturnType<typeof getTypologyApiV1CryptoTypologiesKeyGet>>, TError = ErrorResponse>(key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTypologyApiV1CryptoTypologiesKeyGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTypologyApiV1CryptoTypologiesKeyGetQueryKey(key);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTypologyApiV1CryptoTypologiesKeyGet>>> = ({ signal }) => getTypologyApiV1CryptoTypologiesKeyGet(key, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: key !== null && key !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTypologyApiV1CryptoTypologiesKeyGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetTypologyApiV1CryptoTypologiesKeyGetQueryResult = NonNullable<Awaited<ReturnType<typeof getTypologyApiV1CryptoTypologiesKeyGet>>>
+export type GetTypologyApiV1CryptoTypologiesKeyGetQueryError = ErrorResponse
+
+
+export function useGetTypologyApiV1CryptoTypologiesKeyGet<TData = Awaited<ReturnType<typeof getTypologyApiV1CryptoTypologiesKeyGet>>, TError = ErrorResponse>(
+ key: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTypologyApiV1CryptoTypologiesKeyGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTypologyApiV1CryptoTypologiesKeyGet>>,
+          TError,
+          Awaited<ReturnType<typeof getTypologyApiV1CryptoTypologiesKeyGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTypologyApiV1CryptoTypologiesKeyGet<TData = Awaited<ReturnType<typeof getTypologyApiV1CryptoTypologiesKeyGet>>, TError = ErrorResponse>(
+ key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTypologyApiV1CryptoTypologiesKeyGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTypologyApiV1CryptoTypologiesKeyGet>>,
+          TError,
+          Awaited<ReturnType<typeof getTypologyApiV1CryptoTypologiesKeyGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTypologyApiV1CryptoTypologiesKeyGet<TData = Awaited<ReturnType<typeof getTypologyApiV1CryptoTypologiesKeyGet>>, TError = ErrorResponse>(
+ key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTypologyApiV1CryptoTypologiesKeyGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One scam typology
+ */
+
+export function useGetTypologyApiV1CryptoTypologiesKeyGet<TData = Awaited<ReturnType<typeof getTypologyApiV1CryptoTypologiesKeyGet>>, TError = ErrorResponse>(
+ key: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTypologyApiV1CryptoTypologiesKeyGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetTypologyApiV1CryptoTypologiesKeyGetQueryOptions(key,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type screenApiV1CryptoScreenPostResponse201 = {
+  data: ScreeningRead
+  status: 201
+}
+
+export type screenApiV1CryptoScreenPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type screenApiV1CryptoScreenPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type screenApiV1CryptoScreenPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type screenApiV1CryptoScreenPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type screenApiV1CryptoScreenPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type screenApiV1CryptoScreenPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type screenApiV1CryptoScreenPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type screenApiV1CryptoScreenPostResponseSuccess = (screenApiV1CryptoScreenPostResponse201) & {
+  headers: Headers;
+};
+export type screenApiV1CryptoScreenPostResponseError = (screenApiV1CryptoScreenPostResponse400 | screenApiV1CryptoScreenPostResponse401 | screenApiV1CryptoScreenPostResponse403 | screenApiV1CryptoScreenPostResponse404 | screenApiV1CryptoScreenPostResponse409 | screenApiV1CryptoScreenPostResponse422 | screenApiV1CryptoScreenPostResponse429) & {
+  headers: Headers;
+};
+
+export type screenApiV1CryptoScreenPostResponse = (screenApiV1CryptoScreenPostResponseSuccess | screenApiV1CryptoScreenPostResponseError)
+
+export const getScreenApiV1CryptoScreenPostUrl = (params?: ScreenApiV1CryptoScreenPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/screen?${stringifiedParams}` : `/api/v1/crypto/screen`
+}
+
+/**
+ * Checks labels (your own, the global registry and OFAC-sanctioned addresses), victim reports, direct exposure to high-risk counterparties and behavioural scam patterns. Returns a 0-100 score, a band, the matching typologies, a recommended action and an itemised breakdown of every point.
+ * @summary Screen a wallet address
+ */
+export const screenApiV1CryptoScreenPost = async (screenRequest: ScreenRequest,
+    params?: ScreenApiV1CryptoScreenPostParams, options?: Parameters<typeof customInstance>[1]): Promise<screenApiV1CryptoScreenPostResponse> => {
+
+  return customInstance<screenApiV1CryptoScreenPostResponse>(getScreenApiV1CryptoScreenPostUrl(params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(screenRequest)
+  }
+);}
+
+
+
+
+
+export const getScreenApiV1CryptoScreenPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof screenApiV1CryptoScreenPost>>, TError,{data: ScreenRequest;params?: ScreenApiV1CryptoScreenPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof screenApiV1CryptoScreenPost>>, TError,{data: ScreenRequest;params?: ScreenApiV1CryptoScreenPostParams}, TContext> => {
+
+const mutationKey = ['screenApiV1CryptoScreenPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof screenApiV1CryptoScreenPost>>, {data: ScreenRequest;params?: ScreenApiV1CryptoScreenPostParams}> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  screenApiV1CryptoScreenPost(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ScreenApiV1CryptoScreenPostMutationResult = NonNullable<Awaited<ReturnType<typeof screenApiV1CryptoScreenPost>>>
+    export type ScreenApiV1CryptoScreenPostMutationBody = ScreenRequest
+    export type ScreenApiV1CryptoScreenPostMutationError = ErrorResponse
+
+    /**
+ * @summary Screen a wallet address
+ */
+export const useScreenApiV1CryptoScreenPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof screenApiV1CryptoScreenPost>>, TError,{data: ScreenRequest;params?: ScreenApiV1CryptoScreenPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof screenApiV1CryptoScreenPost>>,
+        TError,
+        {data: ScreenRequest;params?: ScreenApiV1CryptoScreenPostParams},
+        TContext
+      > => {
+      return useMutation(getScreenApiV1CryptoScreenPostMutationOptions(options), queryClient);
+    }
+
+export type screenBatchApiV1CryptoScreenBatchPostResponse200 = {
+  data: ScreeningSummary[]
+  status: 200
+}
+
+export type screenBatchApiV1CryptoScreenBatchPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type screenBatchApiV1CryptoScreenBatchPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type screenBatchApiV1CryptoScreenBatchPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type screenBatchApiV1CryptoScreenBatchPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type screenBatchApiV1CryptoScreenBatchPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type screenBatchApiV1CryptoScreenBatchPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type screenBatchApiV1CryptoScreenBatchPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type screenBatchApiV1CryptoScreenBatchPostResponseSuccess = (screenBatchApiV1CryptoScreenBatchPostResponse200) & {
+  headers: Headers;
+};
+export type screenBatchApiV1CryptoScreenBatchPostResponseError = (screenBatchApiV1CryptoScreenBatchPostResponse400 | screenBatchApiV1CryptoScreenBatchPostResponse401 | screenBatchApiV1CryptoScreenBatchPostResponse403 | screenBatchApiV1CryptoScreenBatchPostResponse404 | screenBatchApiV1CryptoScreenBatchPostResponse409 | screenBatchApiV1CryptoScreenBatchPostResponse422 | screenBatchApiV1CryptoScreenBatchPostResponse429) & {
+  headers: Headers;
+};
+
+export type screenBatchApiV1CryptoScreenBatchPostResponse = (screenBatchApiV1CryptoScreenBatchPostResponseSuccess | screenBatchApiV1CryptoScreenBatchPostResponseError)
+
+export const getScreenBatchApiV1CryptoScreenBatchPostUrl = (params?: ScreenBatchApiV1CryptoScreenBatchPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/screen/batch?${stringifiedParams}` : `/api/v1/crypto/screen/batch`
+}
+
+/**
+ * @summary Screen up to 50 addresses
+ */
+export const screenBatchApiV1CryptoScreenBatchPost = async (batchScreenRequest: BatchScreenRequest,
+    params?: ScreenBatchApiV1CryptoScreenBatchPostParams, options?: Parameters<typeof customInstance>[1]): Promise<screenBatchApiV1CryptoScreenBatchPostResponse> => {
+
+  return customInstance<screenBatchApiV1CryptoScreenBatchPostResponse>(getScreenBatchApiV1CryptoScreenBatchPostUrl(params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(batchScreenRequest)
+  }
+);}
+
+
+
+
+
+export const getScreenBatchApiV1CryptoScreenBatchPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof screenBatchApiV1CryptoScreenBatchPost>>, TError,{data: BatchScreenRequest;params?: ScreenBatchApiV1CryptoScreenBatchPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof screenBatchApiV1CryptoScreenBatchPost>>, TError,{data: BatchScreenRequest;params?: ScreenBatchApiV1CryptoScreenBatchPostParams}, TContext> => {
+
+const mutationKey = ['screenBatchApiV1CryptoScreenBatchPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof screenBatchApiV1CryptoScreenBatchPost>>, {data: BatchScreenRequest;params?: ScreenBatchApiV1CryptoScreenBatchPostParams}> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  screenBatchApiV1CryptoScreenBatchPost(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ScreenBatchApiV1CryptoScreenBatchPostMutationResult = NonNullable<Awaited<ReturnType<typeof screenBatchApiV1CryptoScreenBatchPost>>>
+    export type ScreenBatchApiV1CryptoScreenBatchPostMutationBody = BatchScreenRequest
+    export type ScreenBatchApiV1CryptoScreenBatchPostMutationError = ErrorResponse
+
+    /**
+ * @summary Screen up to 50 addresses
+ */
+export const useScreenBatchApiV1CryptoScreenBatchPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof screenBatchApiV1CryptoScreenBatchPost>>, TError,{data: BatchScreenRequest;params?: ScreenBatchApiV1CryptoScreenBatchPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof screenBatchApiV1CryptoScreenBatchPost>>,
+        TError,
+        {data: BatchScreenRequest;params?: ScreenBatchApiV1CryptoScreenBatchPostParams},
+        TContext
+      > => {
+      return useMutation(getScreenBatchApiV1CryptoScreenBatchPostMutationOptions(options), queryClient);
+    }
+
+export type listScreeningsApiV1CryptoScreeningsGetResponse200 = {
+  data: ScreeningPage
+  status: 200
+}
+
+export type listScreeningsApiV1CryptoScreeningsGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listScreeningsApiV1CryptoScreeningsGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listScreeningsApiV1CryptoScreeningsGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listScreeningsApiV1CryptoScreeningsGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listScreeningsApiV1CryptoScreeningsGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listScreeningsApiV1CryptoScreeningsGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listScreeningsApiV1CryptoScreeningsGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listScreeningsApiV1CryptoScreeningsGetResponseSuccess = (listScreeningsApiV1CryptoScreeningsGetResponse200) & {
+  headers: Headers;
+};
+export type listScreeningsApiV1CryptoScreeningsGetResponseError = (listScreeningsApiV1CryptoScreeningsGetResponse400 | listScreeningsApiV1CryptoScreeningsGetResponse401 | listScreeningsApiV1CryptoScreeningsGetResponse403 | listScreeningsApiV1CryptoScreeningsGetResponse404 | listScreeningsApiV1CryptoScreeningsGetResponse409 | listScreeningsApiV1CryptoScreeningsGetResponse422 | listScreeningsApiV1CryptoScreeningsGetResponse429) & {
+  headers: Headers;
+};
+
+export type listScreeningsApiV1CryptoScreeningsGetResponse = (listScreeningsApiV1CryptoScreeningsGetResponseSuccess | listScreeningsApiV1CryptoScreeningsGetResponseError)
+
+export const getListScreeningsApiV1CryptoScreeningsGetUrl = (params?: ListScreeningsApiV1CryptoScreeningsGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/screenings?${stringifiedParams}` : `/api/v1/crypto/screenings`
+}
+
+/**
+ * @summary Screening history
+ */
+export const listScreeningsApiV1CryptoScreeningsGet = async (params?: ListScreeningsApiV1CryptoScreeningsGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listScreeningsApiV1CryptoScreeningsGetResponse> => {
+
+  return customInstance<listScreeningsApiV1CryptoScreeningsGetResponse>(getListScreeningsApiV1CryptoScreeningsGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListScreeningsApiV1CryptoScreeningsGetQueryKey = (params?: ListScreeningsApiV1CryptoScreeningsGetParams,) => {
+    return [
+    `/api/v1/crypto/screenings`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListScreeningsApiV1CryptoScreeningsGetQueryOptions = <TData = Awaited<ReturnType<typeof listScreeningsApiV1CryptoScreeningsGet>>, TError = ErrorResponse>(params?: ListScreeningsApiV1CryptoScreeningsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listScreeningsApiV1CryptoScreeningsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListScreeningsApiV1CryptoScreeningsGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listScreeningsApiV1CryptoScreeningsGet>>> = ({ signal }) => listScreeningsApiV1CryptoScreeningsGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listScreeningsApiV1CryptoScreeningsGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListScreeningsApiV1CryptoScreeningsGetQueryResult = NonNullable<Awaited<ReturnType<typeof listScreeningsApiV1CryptoScreeningsGet>>>
+export type ListScreeningsApiV1CryptoScreeningsGetQueryError = ErrorResponse
+
+
+export function useListScreeningsApiV1CryptoScreeningsGet<TData = Awaited<ReturnType<typeof listScreeningsApiV1CryptoScreeningsGet>>, TError = ErrorResponse>(
+ params: undefined |  ListScreeningsApiV1CryptoScreeningsGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listScreeningsApiV1CryptoScreeningsGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listScreeningsApiV1CryptoScreeningsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listScreeningsApiV1CryptoScreeningsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListScreeningsApiV1CryptoScreeningsGet<TData = Awaited<ReturnType<typeof listScreeningsApiV1CryptoScreeningsGet>>, TError = ErrorResponse>(
+ params?: ListScreeningsApiV1CryptoScreeningsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listScreeningsApiV1CryptoScreeningsGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listScreeningsApiV1CryptoScreeningsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listScreeningsApiV1CryptoScreeningsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListScreeningsApiV1CryptoScreeningsGet<TData = Awaited<ReturnType<typeof listScreeningsApiV1CryptoScreeningsGet>>, TError = ErrorResponse>(
+ params?: ListScreeningsApiV1CryptoScreeningsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listScreeningsApiV1CryptoScreeningsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Screening history
+ */
+
+export function useListScreeningsApiV1CryptoScreeningsGet<TData = Awaited<ReturnType<typeof listScreeningsApiV1CryptoScreeningsGet>>, TError = ErrorResponse>(
+ params?: ListScreeningsApiV1CryptoScreeningsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listScreeningsApiV1CryptoScreeningsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListScreeningsApiV1CryptoScreeningsGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getScreeningApiV1CryptoScreeningsScreeningIdGetResponse200 = {
+  data: ScreeningRead
+  status: 200
+}
+
+export type getScreeningApiV1CryptoScreeningsScreeningIdGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getScreeningApiV1CryptoScreeningsScreeningIdGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getScreeningApiV1CryptoScreeningsScreeningIdGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getScreeningApiV1CryptoScreeningsScreeningIdGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getScreeningApiV1CryptoScreeningsScreeningIdGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type getScreeningApiV1CryptoScreeningsScreeningIdGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type getScreeningApiV1CryptoScreeningsScreeningIdGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type getScreeningApiV1CryptoScreeningsScreeningIdGetResponseSuccess = (getScreeningApiV1CryptoScreeningsScreeningIdGetResponse200) & {
+  headers: Headers;
+};
+export type getScreeningApiV1CryptoScreeningsScreeningIdGetResponseError = (getScreeningApiV1CryptoScreeningsScreeningIdGetResponse400 | getScreeningApiV1CryptoScreeningsScreeningIdGetResponse401 | getScreeningApiV1CryptoScreeningsScreeningIdGetResponse403 | getScreeningApiV1CryptoScreeningsScreeningIdGetResponse404 | getScreeningApiV1CryptoScreeningsScreeningIdGetResponse409 | getScreeningApiV1CryptoScreeningsScreeningIdGetResponse422 | getScreeningApiV1CryptoScreeningsScreeningIdGetResponse429) & {
+  headers: Headers;
+};
+
+export type getScreeningApiV1CryptoScreeningsScreeningIdGetResponse = (getScreeningApiV1CryptoScreeningsScreeningIdGetResponseSuccess | getScreeningApiV1CryptoScreeningsScreeningIdGetResponseError)
+
+export const getGetScreeningApiV1CryptoScreeningsScreeningIdGetUrl = (screeningId: string,
+    params?: GetScreeningApiV1CryptoScreeningsScreeningIdGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/screenings/${screeningId}?${stringifiedParams}` : `/api/v1/crypto/screenings/${screeningId}`
+}
+
+/**
+ * @summary One screening result
+ */
+export const getScreeningApiV1CryptoScreeningsScreeningIdGet = async (screeningId: string,
+    params?: GetScreeningApiV1CryptoScreeningsScreeningIdGetParams, options?: Parameters<typeof customInstance>[1]): Promise<getScreeningApiV1CryptoScreeningsScreeningIdGetResponse> => {
+
+  return customInstance<getScreeningApiV1CryptoScreeningsScreeningIdGetResponse>(getGetScreeningApiV1CryptoScreeningsScreeningIdGetUrl(screeningId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetScreeningApiV1CryptoScreeningsScreeningIdGetQueryKey = (screeningId: string,
+    params?: GetScreeningApiV1CryptoScreeningsScreeningIdGetParams,) => {
+    return [
+    `/api/v1/crypto/screenings/${screeningId}`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetScreeningApiV1CryptoScreeningsScreeningIdGetQueryOptions = <TData = Awaited<ReturnType<typeof getScreeningApiV1CryptoScreeningsScreeningIdGet>>, TError = ErrorResponse>(screeningId: string,
+    params?: GetScreeningApiV1CryptoScreeningsScreeningIdGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScreeningApiV1CryptoScreeningsScreeningIdGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetScreeningApiV1CryptoScreeningsScreeningIdGetQueryKey(screeningId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getScreeningApiV1CryptoScreeningsScreeningIdGet>>> = ({ signal }) => getScreeningApiV1CryptoScreeningsScreeningIdGet(screeningId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: screeningId !== null && screeningId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getScreeningApiV1CryptoScreeningsScreeningIdGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetScreeningApiV1CryptoScreeningsScreeningIdGetQueryResult = NonNullable<Awaited<ReturnType<typeof getScreeningApiV1CryptoScreeningsScreeningIdGet>>>
+export type GetScreeningApiV1CryptoScreeningsScreeningIdGetQueryError = ErrorResponse
+
+
+export function useGetScreeningApiV1CryptoScreeningsScreeningIdGet<TData = Awaited<ReturnType<typeof getScreeningApiV1CryptoScreeningsScreeningIdGet>>, TError = ErrorResponse>(
+ screeningId: string,
+    params: undefined |  GetScreeningApiV1CryptoScreeningsScreeningIdGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScreeningApiV1CryptoScreeningsScreeningIdGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getScreeningApiV1CryptoScreeningsScreeningIdGet>>,
+          TError,
+          Awaited<ReturnType<typeof getScreeningApiV1CryptoScreeningsScreeningIdGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetScreeningApiV1CryptoScreeningsScreeningIdGet<TData = Awaited<ReturnType<typeof getScreeningApiV1CryptoScreeningsScreeningIdGet>>, TError = ErrorResponse>(
+ screeningId: string,
+    params?: GetScreeningApiV1CryptoScreeningsScreeningIdGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScreeningApiV1CryptoScreeningsScreeningIdGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getScreeningApiV1CryptoScreeningsScreeningIdGet>>,
+          TError,
+          Awaited<ReturnType<typeof getScreeningApiV1CryptoScreeningsScreeningIdGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetScreeningApiV1CryptoScreeningsScreeningIdGet<TData = Awaited<ReturnType<typeof getScreeningApiV1CryptoScreeningsScreeningIdGet>>, TError = ErrorResponse>(
+ screeningId: string,
+    params?: GetScreeningApiV1CryptoScreeningsScreeningIdGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScreeningApiV1CryptoScreeningsScreeningIdGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One screening result
+ */
+
+export function useGetScreeningApiV1CryptoScreeningsScreeningIdGet<TData = Awaited<ReturnType<typeof getScreeningApiV1CryptoScreeningsScreeningIdGet>>, TError = ErrorResponse>(
+ screeningId: string,
+    params?: GetScreeningApiV1CryptoScreeningsScreeningIdGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getScreeningApiV1CryptoScreeningsScreeningIdGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetScreeningApiV1CryptoScreeningsScreeningIdGetQueryOptions(screeningId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type addressProfileApiV1CryptoAddressesChainAddressGetResponse200 = {
+  data: AddressProfileApiV1CryptoAddressesChainAddressGet200
+  status: 200
+}
+
+export type addressProfileApiV1CryptoAddressesChainAddressGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type addressProfileApiV1CryptoAddressesChainAddressGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type addressProfileApiV1CryptoAddressesChainAddressGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type addressProfileApiV1CryptoAddressesChainAddressGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type addressProfileApiV1CryptoAddressesChainAddressGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type addressProfileApiV1CryptoAddressesChainAddressGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type addressProfileApiV1CryptoAddressesChainAddressGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type addressProfileApiV1CryptoAddressesChainAddressGetResponseSuccess = (addressProfileApiV1CryptoAddressesChainAddressGetResponse200) & {
+  headers: Headers;
+};
+export type addressProfileApiV1CryptoAddressesChainAddressGetResponseError = (addressProfileApiV1CryptoAddressesChainAddressGetResponse400 | addressProfileApiV1CryptoAddressesChainAddressGetResponse401 | addressProfileApiV1CryptoAddressesChainAddressGetResponse403 | addressProfileApiV1CryptoAddressesChainAddressGetResponse404 | addressProfileApiV1CryptoAddressesChainAddressGetResponse409 | addressProfileApiV1CryptoAddressesChainAddressGetResponse422 | addressProfileApiV1CryptoAddressesChainAddressGetResponse429) & {
+  headers: Headers;
+};
+
+export type addressProfileApiV1CryptoAddressesChainAddressGetResponse = (addressProfileApiV1CryptoAddressesChainAddressGetResponseSuccess | addressProfileApiV1CryptoAddressesChainAddressGetResponseError)
+
+export const getAddressProfileApiV1CryptoAddressesChainAddressGetUrl = (chain: string,
+    address: string,
+    params?: AddressProfileApiV1CryptoAddressesChainAddressGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/addresses/${chain}/${address}?${stringifiedParams}` : `/api/v1/crypto/addresses/${chain}/${address}`
+}
+
+/**
+ * @summary Address profile
+ */
+export const addressProfileApiV1CryptoAddressesChainAddressGet = async (chain: string,
+    address: string,
+    params?: AddressProfileApiV1CryptoAddressesChainAddressGetParams, options?: Parameters<typeof customInstance>[1]): Promise<addressProfileApiV1CryptoAddressesChainAddressGetResponse> => {
+
+  return customInstance<addressProfileApiV1CryptoAddressesChainAddressGetResponse>(getAddressProfileApiV1CryptoAddressesChainAddressGetUrl(chain,address,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAddressProfileApiV1CryptoAddressesChainAddressGetQueryKey = (chain: string,
+    address: string,
+    params?: AddressProfileApiV1CryptoAddressesChainAddressGetParams,) => {
+    return [
+    `/api/v1/crypto/addresses/${chain}/${address}`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getAddressProfileApiV1CryptoAddressesChainAddressGetQueryOptions = <TData = Awaited<ReturnType<typeof addressProfileApiV1CryptoAddressesChainAddressGet>>, TError = ErrorResponse>(chain: string,
+    address: string,
+    params?: AddressProfileApiV1CryptoAddressesChainAddressGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressProfileApiV1CryptoAddressesChainAddressGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAddressProfileApiV1CryptoAddressesChainAddressGetQueryKey(chain,address,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof addressProfileApiV1CryptoAddressesChainAddressGet>>> = ({ signal }) => addressProfileApiV1CryptoAddressesChainAddressGet(chain,address,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: chain !== null && chain !== undefined && address !== null && address !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof addressProfileApiV1CryptoAddressesChainAddressGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AddressProfileApiV1CryptoAddressesChainAddressGetQueryResult = NonNullable<Awaited<ReturnType<typeof addressProfileApiV1CryptoAddressesChainAddressGet>>>
+export type AddressProfileApiV1CryptoAddressesChainAddressGetQueryError = ErrorResponse
+
+
+export function useAddressProfileApiV1CryptoAddressesChainAddressGet<TData = Awaited<ReturnType<typeof addressProfileApiV1CryptoAddressesChainAddressGet>>, TError = ErrorResponse>(
+ chain: string,
+    address: string,
+    params: undefined |  AddressProfileApiV1CryptoAddressesChainAddressGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressProfileApiV1CryptoAddressesChainAddressGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof addressProfileApiV1CryptoAddressesChainAddressGet>>,
+          TError,
+          Awaited<ReturnType<typeof addressProfileApiV1CryptoAddressesChainAddressGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAddressProfileApiV1CryptoAddressesChainAddressGet<TData = Awaited<ReturnType<typeof addressProfileApiV1CryptoAddressesChainAddressGet>>, TError = ErrorResponse>(
+ chain: string,
+    address: string,
+    params?: AddressProfileApiV1CryptoAddressesChainAddressGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressProfileApiV1CryptoAddressesChainAddressGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof addressProfileApiV1CryptoAddressesChainAddressGet>>,
+          TError,
+          Awaited<ReturnType<typeof addressProfileApiV1CryptoAddressesChainAddressGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAddressProfileApiV1CryptoAddressesChainAddressGet<TData = Awaited<ReturnType<typeof addressProfileApiV1CryptoAddressesChainAddressGet>>, TError = ErrorResponse>(
+ chain: string,
+    address: string,
+    params?: AddressProfileApiV1CryptoAddressesChainAddressGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressProfileApiV1CryptoAddressesChainAddressGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Address profile
+ */
+
+export function useAddressProfileApiV1CryptoAddressesChainAddressGet<TData = Awaited<ReturnType<typeof addressProfileApiV1CryptoAddressesChainAddressGet>>, TError = ErrorResponse>(
+ chain: string,
+    address: string,
+    params?: AddressProfileApiV1CryptoAddressesChainAddressGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof addressProfileApiV1CryptoAddressesChainAddressGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAddressProfileApiV1CryptoAddressesChainAddressGetQueryOptions(chain,address,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse200 = {
+  data: RefreshAddressApiV1CryptoAddressesChainAddressRefreshPost200
+  status: 200
+}
+
+export type refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponseSuccess = (refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse200) & {
+  headers: Headers;
+};
+export type refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponseError = (refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse400 | refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse401 | refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse403 | refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse404 | refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse409 | refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse422 | refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse429) & {
+  headers: Headers;
+};
+
+export type refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse = (refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponseSuccess | refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponseError)
+
+export const getRefreshAddressApiV1CryptoAddressesChainAddressRefreshPostUrl = (chain: string,
+    address: string,
+    params?: RefreshAddressApiV1CryptoAddressesChainAddressRefreshPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/addresses/${chain}/${address}/refresh?${stringifiedParams}` : `/api/v1/crypto/addresses/${chain}/${address}/refresh`
+}
+
+/**
+ * @summary Fetch the latest on-chain transfers
+ */
+export const refreshAddressApiV1CryptoAddressesChainAddressRefreshPost = async (chain: string,
+    address: string,
+    params?: RefreshAddressApiV1CryptoAddressesChainAddressRefreshPostParams, options?: Parameters<typeof customInstance>[1]): Promise<refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse> => {
+
+  return customInstance<refreshAddressApiV1CryptoAddressesChainAddressRefreshPostResponse>(getRefreshAddressApiV1CryptoAddressesChainAddressRefreshPostUrl(chain,address,params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRefreshAddressApiV1CryptoAddressesChainAddressRefreshPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refreshAddressApiV1CryptoAddressesChainAddressRefreshPost>>, TError,{chain: string;address: string;params?: RefreshAddressApiV1CryptoAddressesChainAddressRefreshPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof refreshAddressApiV1CryptoAddressesChainAddressRefreshPost>>, TError,{chain: string;address: string;params?: RefreshAddressApiV1CryptoAddressesChainAddressRefreshPostParams}, TContext> => {
+
+const mutationKey = ['refreshAddressApiV1CryptoAddressesChainAddressRefreshPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof refreshAddressApiV1CryptoAddressesChainAddressRefreshPost>>, {chain: string;address: string;params?: RefreshAddressApiV1CryptoAddressesChainAddressRefreshPostParams}> = (props) => {
+          const {chain,address,params} = props ?? {};
+
+          return  refreshAddressApiV1CryptoAddressesChainAddressRefreshPost(chain,address,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RefreshAddressApiV1CryptoAddressesChainAddressRefreshPostMutationResult = NonNullable<Awaited<ReturnType<typeof refreshAddressApiV1CryptoAddressesChainAddressRefreshPost>>>
+
+    export type RefreshAddressApiV1CryptoAddressesChainAddressRefreshPostMutationError = ErrorResponse
+
+    /**
+ * @summary Fetch the latest on-chain transfers
+ */
+export const useRefreshAddressApiV1CryptoAddressesChainAddressRefreshPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refreshAddressApiV1CryptoAddressesChainAddressRefreshPost>>, TError,{chain: string;address: string;params?: RefreshAddressApiV1CryptoAddressesChainAddressRefreshPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof refreshAddressApiV1CryptoAddressesChainAddressRefreshPost>>,
+        TError,
+        {chain: string;address: string;params?: RefreshAddressApiV1CryptoAddressesChainAddressRefreshPostParams},
+        TContext
+      > => {
+      return useMutation(getRefreshAddressApiV1CryptoAddressesChainAddressRefreshPostMutationOptions(options), queryClient);
+    }
+
+export type traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse200 = {
+  data: TraceAddressApiV1CryptoAddressesChainAddressTraceGet200
+  status: 200
+}
+
+export type traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type traceAddressApiV1CryptoAddressesChainAddressTraceGetResponseSuccess = (traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse200) & {
+  headers: Headers;
+};
+export type traceAddressApiV1CryptoAddressesChainAddressTraceGetResponseError = (traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse400 | traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse401 | traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse403 | traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse404 | traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse409 | traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse422 | traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse429) & {
+  headers: Headers;
+};
+
+export type traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse = (traceAddressApiV1CryptoAddressesChainAddressTraceGetResponseSuccess | traceAddressApiV1CryptoAddressesChainAddressTraceGetResponseError)
+
+export const getTraceAddressApiV1CryptoAddressesChainAddressTraceGetUrl = (chain: string,
+    address: string,
+    params?: TraceAddressApiV1CryptoAddressesChainAddressTraceGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/addresses/${chain}/${address}/trace?${stringifiedParams}` : `/api/v1/crypto/addresses/${chain}/${address}/trace`
+}
+
+/**
+ * Breadth-first fund flow. Paths stop at exchanges, bridges, mixers, merchants and sanctioned wallets.
+ * @summary Trace funds from or into an address
+ */
+export const traceAddressApiV1CryptoAddressesChainAddressTraceGet = async (chain: string,
+    address: string,
+    params?: TraceAddressApiV1CryptoAddressesChainAddressTraceGetParams, options?: Parameters<typeof customInstance>[1]): Promise<traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse> => {
+
+  return customInstance<traceAddressApiV1CryptoAddressesChainAddressTraceGetResponse>(getTraceAddressApiV1CryptoAddressesChainAddressTraceGetUrl(chain,address,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTraceAddressApiV1CryptoAddressesChainAddressTraceGetQueryKey = (chain: string,
+    address: string,
+    params?: TraceAddressApiV1CryptoAddressesChainAddressTraceGetParams,) => {
+    return [
+    `/api/v1/crypto/addresses/${chain}/${address}/trace`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getTraceAddressApiV1CryptoAddressesChainAddressTraceGetQueryOptions = <TData = Awaited<ReturnType<typeof traceAddressApiV1CryptoAddressesChainAddressTraceGet>>, TError = ErrorResponse>(chain: string,
+    address: string,
+    params?: TraceAddressApiV1CryptoAddressesChainAddressTraceGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof traceAddressApiV1CryptoAddressesChainAddressTraceGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTraceAddressApiV1CryptoAddressesChainAddressTraceGetQueryKey(chain,address,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof traceAddressApiV1CryptoAddressesChainAddressTraceGet>>> = ({ signal }) => traceAddressApiV1CryptoAddressesChainAddressTraceGet(chain,address,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: chain !== null && chain !== undefined && address !== null && address !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof traceAddressApiV1CryptoAddressesChainAddressTraceGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TraceAddressApiV1CryptoAddressesChainAddressTraceGetQueryResult = NonNullable<Awaited<ReturnType<typeof traceAddressApiV1CryptoAddressesChainAddressTraceGet>>>
+export type TraceAddressApiV1CryptoAddressesChainAddressTraceGetQueryError = ErrorResponse
+
+
+export function useTraceAddressApiV1CryptoAddressesChainAddressTraceGet<TData = Awaited<ReturnType<typeof traceAddressApiV1CryptoAddressesChainAddressTraceGet>>, TError = ErrorResponse>(
+ chain: string,
+    address: string,
+    params: undefined |  TraceAddressApiV1CryptoAddressesChainAddressTraceGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof traceAddressApiV1CryptoAddressesChainAddressTraceGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof traceAddressApiV1CryptoAddressesChainAddressTraceGet>>,
+          TError,
+          Awaited<ReturnType<typeof traceAddressApiV1CryptoAddressesChainAddressTraceGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTraceAddressApiV1CryptoAddressesChainAddressTraceGet<TData = Awaited<ReturnType<typeof traceAddressApiV1CryptoAddressesChainAddressTraceGet>>, TError = ErrorResponse>(
+ chain: string,
+    address: string,
+    params?: TraceAddressApiV1CryptoAddressesChainAddressTraceGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof traceAddressApiV1CryptoAddressesChainAddressTraceGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof traceAddressApiV1CryptoAddressesChainAddressTraceGet>>,
+          TError,
+          Awaited<ReturnType<typeof traceAddressApiV1CryptoAddressesChainAddressTraceGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTraceAddressApiV1CryptoAddressesChainAddressTraceGet<TData = Awaited<ReturnType<typeof traceAddressApiV1CryptoAddressesChainAddressTraceGet>>, TError = ErrorResponse>(
+ chain: string,
+    address: string,
+    params?: TraceAddressApiV1CryptoAddressesChainAddressTraceGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof traceAddressApiV1CryptoAddressesChainAddressTraceGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Trace funds from or into an address
+ */
+
+export function useTraceAddressApiV1CryptoAddressesChainAddressTraceGet<TData = Awaited<ReturnType<typeof traceAddressApiV1CryptoAddressesChainAddressTraceGet>>, TError = ErrorResponse>(
+ chain: string,
+    address: string,
+    params?: TraceAddressApiV1CryptoAddressesChainAddressTraceGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof traceAddressApiV1CryptoAddressesChainAddressTraceGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTraceAddressApiV1CryptoAddressesChainAddressTraceGetQueryOptions(chain,address,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type checkContractApiV1CryptoContractsCheckPostResponse200 = {
+  data: CheckContractApiV1CryptoContractsCheckPost200
+  status: 200
+}
+
+export type checkContractApiV1CryptoContractsCheckPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type checkContractApiV1CryptoContractsCheckPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type checkContractApiV1CryptoContractsCheckPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type checkContractApiV1CryptoContractsCheckPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type checkContractApiV1CryptoContractsCheckPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type checkContractApiV1CryptoContractsCheckPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type checkContractApiV1CryptoContractsCheckPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type checkContractApiV1CryptoContractsCheckPostResponseSuccess = (checkContractApiV1CryptoContractsCheckPostResponse200) & {
+  headers: Headers;
+};
+export type checkContractApiV1CryptoContractsCheckPostResponseError = (checkContractApiV1CryptoContractsCheckPostResponse400 | checkContractApiV1CryptoContractsCheckPostResponse401 | checkContractApiV1CryptoContractsCheckPostResponse403 | checkContractApiV1CryptoContractsCheckPostResponse404 | checkContractApiV1CryptoContractsCheckPostResponse409 | checkContractApiV1CryptoContractsCheckPostResponse422 | checkContractApiV1CryptoContractsCheckPostResponse429) & {
+  headers: Headers;
+};
+
+export type checkContractApiV1CryptoContractsCheckPostResponse = (checkContractApiV1CryptoContractsCheckPostResponseSuccess | checkContractApiV1CryptoContractsCheckPostResponseError)
+
+export const getCheckContractApiV1CryptoContractsCheckPostUrl = () => {
+
+
+
+
+  return `/api/v1/crypto/contracts/check`
+}
+
+/**
+ * @summary Check a token or contract for owner powers
+ */
+export const checkContractApiV1CryptoContractsCheckPost = async (contractCheckRequest: ContractCheckRequest, options?: Parameters<typeof customInstance>[1]): Promise<checkContractApiV1CryptoContractsCheckPostResponse> => {
+
+  return customInstance<checkContractApiV1CryptoContractsCheckPostResponse>(getCheckContractApiV1CryptoContractsCheckPostUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(contractCheckRequest)
+  }
+);}
+
+
+
+
+
+export const getCheckContractApiV1CryptoContractsCheckPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkContractApiV1CryptoContractsCheckPost>>, TError,{data: ContractCheckRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkContractApiV1CryptoContractsCheckPost>>, TError,{data: ContractCheckRequest}, TContext> => {
+
+const mutationKey = ['checkContractApiV1CryptoContractsCheckPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkContractApiV1CryptoContractsCheckPost>>, {data: ContractCheckRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  checkContractApiV1CryptoContractsCheckPost(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckContractApiV1CryptoContractsCheckPostMutationResult = NonNullable<Awaited<ReturnType<typeof checkContractApiV1CryptoContractsCheckPost>>>
+    export type CheckContractApiV1CryptoContractsCheckPostMutationBody = ContractCheckRequest
+    export type CheckContractApiV1CryptoContractsCheckPostMutationError = ErrorResponse
+
+    /**
+ * @summary Check a token or contract for owner powers
+ */
+export const useCheckContractApiV1CryptoContractsCheckPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkContractApiV1CryptoContractsCheckPost>>, TError,{data: ContractCheckRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof checkContractApiV1CryptoContractsCheckPost>>,
+        TError,
+        {data: ContractCheckRequest},
+        TContext
+      > => {
+      return useMutation(getCheckContractApiV1CryptoContractsCheckPostMutationOptions(options), queryClient);
+    }
+
+export type listLabelsApiV1CryptoLabelsGetResponse200 = {
+  data: LabelPage
+  status: 200
+}
+
+export type listLabelsApiV1CryptoLabelsGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listLabelsApiV1CryptoLabelsGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listLabelsApiV1CryptoLabelsGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listLabelsApiV1CryptoLabelsGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listLabelsApiV1CryptoLabelsGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listLabelsApiV1CryptoLabelsGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listLabelsApiV1CryptoLabelsGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listLabelsApiV1CryptoLabelsGetResponseSuccess = (listLabelsApiV1CryptoLabelsGetResponse200) & {
+  headers: Headers;
+};
+export type listLabelsApiV1CryptoLabelsGetResponseError = (listLabelsApiV1CryptoLabelsGetResponse400 | listLabelsApiV1CryptoLabelsGetResponse401 | listLabelsApiV1CryptoLabelsGetResponse403 | listLabelsApiV1CryptoLabelsGetResponse404 | listLabelsApiV1CryptoLabelsGetResponse409 | listLabelsApiV1CryptoLabelsGetResponse422 | listLabelsApiV1CryptoLabelsGetResponse429) & {
+  headers: Headers;
+};
+
+export type listLabelsApiV1CryptoLabelsGetResponse = (listLabelsApiV1CryptoLabelsGetResponseSuccess | listLabelsApiV1CryptoLabelsGetResponseError)
+
+export const getListLabelsApiV1CryptoLabelsGetUrl = (params?: ListLabelsApiV1CryptoLabelsGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/labels?${stringifiedParams}` : `/api/v1/crypto/labels`
+}
+
+/**
+ * @summary Your organisation's address labels
+ */
+export const listLabelsApiV1CryptoLabelsGet = async (params?: ListLabelsApiV1CryptoLabelsGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listLabelsApiV1CryptoLabelsGetResponse> => {
+
+  return customInstance<listLabelsApiV1CryptoLabelsGetResponse>(getListLabelsApiV1CryptoLabelsGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListLabelsApiV1CryptoLabelsGetQueryKey = (params?: ListLabelsApiV1CryptoLabelsGetParams,) => {
+    return [
+    `/api/v1/crypto/labels`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListLabelsApiV1CryptoLabelsGetQueryOptions = <TData = Awaited<ReturnType<typeof listLabelsApiV1CryptoLabelsGet>>, TError = ErrorResponse>(params?: ListLabelsApiV1CryptoLabelsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listLabelsApiV1CryptoLabelsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListLabelsApiV1CryptoLabelsGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listLabelsApiV1CryptoLabelsGet>>> = ({ signal }) => listLabelsApiV1CryptoLabelsGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listLabelsApiV1CryptoLabelsGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListLabelsApiV1CryptoLabelsGetQueryResult = NonNullable<Awaited<ReturnType<typeof listLabelsApiV1CryptoLabelsGet>>>
+export type ListLabelsApiV1CryptoLabelsGetQueryError = ErrorResponse
+
+
+export function useListLabelsApiV1CryptoLabelsGet<TData = Awaited<ReturnType<typeof listLabelsApiV1CryptoLabelsGet>>, TError = ErrorResponse>(
+ params: undefined |  ListLabelsApiV1CryptoLabelsGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listLabelsApiV1CryptoLabelsGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listLabelsApiV1CryptoLabelsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listLabelsApiV1CryptoLabelsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListLabelsApiV1CryptoLabelsGet<TData = Awaited<ReturnType<typeof listLabelsApiV1CryptoLabelsGet>>, TError = ErrorResponse>(
+ params?: ListLabelsApiV1CryptoLabelsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listLabelsApiV1CryptoLabelsGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listLabelsApiV1CryptoLabelsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listLabelsApiV1CryptoLabelsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListLabelsApiV1CryptoLabelsGet<TData = Awaited<ReturnType<typeof listLabelsApiV1CryptoLabelsGet>>, TError = ErrorResponse>(
+ params?: ListLabelsApiV1CryptoLabelsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listLabelsApiV1CryptoLabelsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Your organisation's address labels
+ */
+
+export function useListLabelsApiV1CryptoLabelsGet<TData = Awaited<ReturnType<typeof listLabelsApiV1CryptoLabelsGet>>, TError = ErrorResponse>(
+ params?: ListLabelsApiV1CryptoLabelsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listLabelsApiV1CryptoLabelsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListLabelsApiV1CryptoLabelsGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createLabelApiV1CryptoLabelsPostResponse201 = {
+  data: LabelRead
+  status: 201
+}
+
+export type createLabelApiV1CryptoLabelsPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type createLabelApiV1CryptoLabelsPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type createLabelApiV1CryptoLabelsPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type createLabelApiV1CryptoLabelsPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type createLabelApiV1CryptoLabelsPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type createLabelApiV1CryptoLabelsPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type createLabelApiV1CryptoLabelsPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type createLabelApiV1CryptoLabelsPostResponseSuccess = (createLabelApiV1CryptoLabelsPostResponse201) & {
+  headers: Headers;
+};
+export type createLabelApiV1CryptoLabelsPostResponseError = (createLabelApiV1CryptoLabelsPostResponse400 | createLabelApiV1CryptoLabelsPostResponse401 | createLabelApiV1CryptoLabelsPostResponse403 | createLabelApiV1CryptoLabelsPostResponse404 | createLabelApiV1CryptoLabelsPostResponse409 | createLabelApiV1CryptoLabelsPostResponse422 | createLabelApiV1CryptoLabelsPostResponse429) & {
+  headers: Headers;
+};
+
+export type createLabelApiV1CryptoLabelsPostResponse = (createLabelApiV1CryptoLabelsPostResponseSuccess | createLabelApiV1CryptoLabelsPostResponseError)
+
+export const getCreateLabelApiV1CryptoLabelsPostUrl = (params?: CreateLabelApiV1CryptoLabelsPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/labels?${stringifiedParams}` : `/api/v1/crypto/labels`
+}
+
+/**
+ * @summary Label an address
+ */
+export const createLabelApiV1CryptoLabelsPost = async (labelCreate: LabelCreate,
+    params?: CreateLabelApiV1CryptoLabelsPostParams, options?: Parameters<typeof customInstance>[1]): Promise<createLabelApiV1CryptoLabelsPostResponse> => {
+
+  return customInstance<createLabelApiV1CryptoLabelsPostResponse>(getCreateLabelApiV1CryptoLabelsPostUrl(params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(labelCreate)
+  }
+);}
+
+
+
+
+
+export const getCreateLabelApiV1CryptoLabelsPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLabelApiV1CryptoLabelsPost>>, TError,{data: LabelCreate;params?: CreateLabelApiV1CryptoLabelsPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createLabelApiV1CryptoLabelsPost>>, TError,{data: LabelCreate;params?: CreateLabelApiV1CryptoLabelsPostParams}, TContext> => {
+
+const mutationKey = ['createLabelApiV1CryptoLabelsPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createLabelApiV1CryptoLabelsPost>>, {data: LabelCreate;params?: CreateLabelApiV1CryptoLabelsPostParams}> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  createLabelApiV1CryptoLabelsPost(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateLabelApiV1CryptoLabelsPostMutationResult = NonNullable<Awaited<ReturnType<typeof createLabelApiV1CryptoLabelsPost>>>
+    export type CreateLabelApiV1CryptoLabelsPostMutationBody = LabelCreate
+    export type CreateLabelApiV1CryptoLabelsPostMutationError = ErrorResponse
+
+    /**
+ * @summary Label an address
+ */
+export const useCreateLabelApiV1CryptoLabelsPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLabelApiV1CryptoLabelsPost>>, TError,{data: LabelCreate;params?: CreateLabelApiV1CryptoLabelsPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createLabelApiV1CryptoLabelsPost>>,
+        TError,
+        {data: LabelCreate;params?: CreateLabelApiV1CryptoLabelsPostParams},
+        TContext
+      > => {
+      return useMutation(getCreateLabelApiV1CryptoLabelsPostMutationOptions(options), queryClient);
+    }
+
+export type updateLabelApiV1CryptoLabelsLabelIdPatchResponse200 = {
+  data: LabelRead
+  status: 200
+}
+
+export type updateLabelApiV1CryptoLabelsLabelIdPatchResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type updateLabelApiV1CryptoLabelsLabelIdPatchResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type updateLabelApiV1CryptoLabelsLabelIdPatchResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type updateLabelApiV1CryptoLabelsLabelIdPatchResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type updateLabelApiV1CryptoLabelsLabelIdPatchResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type updateLabelApiV1CryptoLabelsLabelIdPatchResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type updateLabelApiV1CryptoLabelsLabelIdPatchResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type updateLabelApiV1CryptoLabelsLabelIdPatchResponseSuccess = (updateLabelApiV1CryptoLabelsLabelIdPatchResponse200) & {
+  headers: Headers;
+};
+export type updateLabelApiV1CryptoLabelsLabelIdPatchResponseError = (updateLabelApiV1CryptoLabelsLabelIdPatchResponse400 | updateLabelApiV1CryptoLabelsLabelIdPatchResponse401 | updateLabelApiV1CryptoLabelsLabelIdPatchResponse403 | updateLabelApiV1CryptoLabelsLabelIdPatchResponse404 | updateLabelApiV1CryptoLabelsLabelIdPatchResponse409 | updateLabelApiV1CryptoLabelsLabelIdPatchResponse422 | updateLabelApiV1CryptoLabelsLabelIdPatchResponse429) & {
+  headers: Headers;
+};
+
+export type updateLabelApiV1CryptoLabelsLabelIdPatchResponse = (updateLabelApiV1CryptoLabelsLabelIdPatchResponseSuccess | updateLabelApiV1CryptoLabelsLabelIdPatchResponseError)
+
+export const getUpdateLabelApiV1CryptoLabelsLabelIdPatchUrl = (labelId: string,
+    params?: UpdateLabelApiV1CryptoLabelsLabelIdPatchParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/labels/${labelId}?${stringifiedParams}` : `/api/v1/crypto/labels/${labelId}`
+}
+
+/**
+ * @summary Update or retire a label
+ */
+export const updateLabelApiV1CryptoLabelsLabelIdPatch = async (labelId: string,
+    labelUpdate: LabelUpdate,
+    params?: UpdateLabelApiV1CryptoLabelsLabelIdPatchParams, options?: Parameters<typeof customInstance>[1]): Promise<updateLabelApiV1CryptoLabelsLabelIdPatchResponse> => {
+
+  return customInstance<updateLabelApiV1CryptoLabelsLabelIdPatchResponse>(getUpdateLabelApiV1CryptoLabelsLabelIdPatchUrl(labelId,params),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(labelUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateLabelApiV1CryptoLabelsLabelIdPatchMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLabelApiV1CryptoLabelsLabelIdPatch>>, TError,{labelId: string;data: LabelUpdate;params?: UpdateLabelApiV1CryptoLabelsLabelIdPatchParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateLabelApiV1CryptoLabelsLabelIdPatch>>, TError,{labelId: string;data: LabelUpdate;params?: UpdateLabelApiV1CryptoLabelsLabelIdPatchParams}, TContext> => {
+
+const mutationKey = ['updateLabelApiV1CryptoLabelsLabelIdPatch'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateLabelApiV1CryptoLabelsLabelIdPatch>>, {labelId: string;data: LabelUpdate;params?: UpdateLabelApiV1CryptoLabelsLabelIdPatchParams}> = (props) => {
+          const {labelId,data,params} = props ?? {};
+
+          return  updateLabelApiV1CryptoLabelsLabelIdPatch(labelId,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateLabelApiV1CryptoLabelsLabelIdPatchMutationResult = NonNullable<Awaited<ReturnType<typeof updateLabelApiV1CryptoLabelsLabelIdPatch>>>
+    export type UpdateLabelApiV1CryptoLabelsLabelIdPatchMutationBody = LabelUpdate
+    export type UpdateLabelApiV1CryptoLabelsLabelIdPatchMutationError = ErrorResponse
+
+    /**
+ * @summary Update or retire a label
+ */
+export const useUpdateLabelApiV1CryptoLabelsLabelIdPatch = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLabelApiV1CryptoLabelsLabelIdPatch>>, TError,{labelId: string;data: LabelUpdate;params?: UpdateLabelApiV1CryptoLabelsLabelIdPatchParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateLabelApiV1CryptoLabelsLabelIdPatch>>,
+        TError,
+        {labelId: string;data: LabelUpdate;params?: UpdateLabelApiV1CryptoLabelsLabelIdPatchParams},
+        TContext
+      > => {
+      return useMutation(getUpdateLabelApiV1CryptoLabelsLabelIdPatchMutationOptions(options), queryClient);
+    }
+
+export type shareLabelApiV1CryptoLabelsLabelIdSharePostResponse200 = {
+  data: LabelRead
+  status: 200
+}
+
+export type shareLabelApiV1CryptoLabelsLabelIdSharePostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type shareLabelApiV1CryptoLabelsLabelIdSharePostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type shareLabelApiV1CryptoLabelsLabelIdSharePostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type shareLabelApiV1CryptoLabelsLabelIdSharePostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type shareLabelApiV1CryptoLabelsLabelIdSharePostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type shareLabelApiV1CryptoLabelsLabelIdSharePostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type shareLabelApiV1CryptoLabelsLabelIdSharePostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type shareLabelApiV1CryptoLabelsLabelIdSharePostResponseSuccess = (shareLabelApiV1CryptoLabelsLabelIdSharePostResponse200) & {
+  headers: Headers;
+};
+export type shareLabelApiV1CryptoLabelsLabelIdSharePostResponseError = (shareLabelApiV1CryptoLabelsLabelIdSharePostResponse400 | shareLabelApiV1CryptoLabelsLabelIdSharePostResponse401 | shareLabelApiV1CryptoLabelsLabelIdSharePostResponse403 | shareLabelApiV1CryptoLabelsLabelIdSharePostResponse404 | shareLabelApiV1CryptoLabelsLabelIdSharePostResponse409 | shareLabelApiV1CryptoLabelsLabelIdSharePostResponse422 | shareLabelApiV1CryptoLabelsLabelIdSharePostResponse429) & {
+  headers: Headers;
+};
+
+export type shareLabelApiV1CryptoLabelsLabelIdSharePostResponse = (shareLabelApiV1CryptoLabelsLabelIdSharePostResponseSuccess | shareLabelApiV1CryptoLabelsLabelIdSharePostResponseError)
+
+export const getShareLabelApiV1CryptoLabelsLabelIdSharePostUrl = (labelId: string,
+    params?: ShareLabelApiV1CryptoLabelsLabelIdSharePostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/labels/${labelId}/share?${stringifiedParams}` : `/api/v1/crypto/labels/${labelId}/share`
+}
+
+/**
+ * @summary Propose a label for the global registry
+ */
+export const shareLabelApiV1CryptoLabelsLabelIdSharePost = async (labelId: string,
+    params?: ShareLabelApiV1CryptoLabelsLabelIdSharePostParams, options?: Parameters<typeof customInstance>[1]): Promise<shareLabelApiV1CryptoLabelsLabelIdSharePostResponse> => {
+
+  return customInstance<shareLabelApiV1CryptoLabelsLabelIdSharePostResponse>(getShareLabelApiV1CryptoLabelsLabelIdSharePostUrl(labelId,params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getShareLabelApiV1CryptoLabelsLabelIdSharePostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shareLabelApiV1CryptoLabelsLabelIdSharePost>>, TError,{labelId: string;params?: ShareLabelApiV1CryptoLabelsLabelIdSharePostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof shareLabelApiV1CryptoLabelsLabelIdSharePost>>, TError,{labelId: string;params?: ShareLabelApiV1CryptoLabelsLabelIdSharePostParams}, TContext> => {
+
+const mutationKey = ['shareLabelApiV1CryptoLabelsLabelIdSharePost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof shareLabelApiV1CryptoLabelsLabelIdSharePost>>, {labelId: string;params?: ShareLabelApiV1CryptoLabelsLabelIdSharePostParams}> = (props) => {
+          const {labelId,params} = props ?? {};
+
+          return  shareLabelApiV1CryptoLabelsLabelIdSharePost(labelId,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ShareLabelApiV1CryptoLabelsLabelIdSharePostMutationResult = NonNullable<Awaited<ReturnType<typeof shareLabelApiV1CryptoLabelsLabelIdSharePost>>>
+
+    export type ShareLabelApiV1CryptoLabelsLabelIdSharePostMutationError = ErrorResponse
+
+    /**
+ * @summary Propose a label for the global registry
+ */
+export const useShareLabelApiV1CryptoLabelsLabelIdSharePost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shareLabelApiV1CryptoLabelsLabelIdSharePost>>, TError,{labelId: string;params?: ShareLabelApiV1CryptoLabelsLabelIdSharePostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof shareLabelApiV1CryptoLabelsLabelIdSharePost>>,
+        TError,
+        {labelId: string;params?: ShareLabelApiV1CryptoLabelsLabelIdSharePostParams},
+        TContext
+      > => {
+      return useMutation(getShareLabelApiV1CryptoLabelsLabelIdSharePostMutationOptions(options), queryClient);
+    }
+
+export type listReportsApiV1CryptoReportsGetResponse200 = {
+  data: ScamReportPage
+  status: 200
+}
+
+export type listReportsApiV1CryptoReportsGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listReportsApiV1CryptoReportsGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listReportsApiV1CryptoReportsGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listReportsApiV1CryptoReportsGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listReportsApiV1CryptoReportsGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listReportsApiV1CryptoReportsGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listReportsApiV1CryptoReportsGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listReportsApiV1CryptoReportsGetResponseSuccess = (listReportsApiV1CryptoReportsGetResponse200) & {
+  headers: Headers;
+};
+export type listReportsApiV1CryptoReportsGetResponseError = (listReportsApiV1CryptoReportsGetResponse400 | listReportsApiV1CryptoReportsGetResponse401 | listReportsApiV1CryptoReportsGetResponse403 | listReportsApiV1CryptoReportsGetResponse404 | listReportsApiV1CryptoReportsGetResponse409 | listReportsApiV1CryptoReportsGetResponse422 | listReportsApiV1CryptoReportsGetResponse429) & {
+  headers: Headers;
+};
+
+export type listReportsApiV1CryptoReportsGetResponse = (listReportsApiV1CryptoReportsGetResponseSuccess | listReportsApiV1CryptoReportsGetResponseError)
+
+export const getListReportsApiV1CryptoReportsGetUrl = (params?: ListReportsApiV1CryptoReportsGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/reports?${stringifiedParams}` : `/api/v1/crypto/reports`
+}
+
+/**
+ * @summary Victim scam reports
+ */
+export const listReportsApiV1CryptoReportsGet = async (params?: ListReportsApiV1CryptoReportsGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listReportsApiV1CryptoReportsGetResponse> => {
+
+  return customInstance<listReportsApiV1CryptoReportsGetResponse>(getListReportsApiV1CryptoReportsGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListReportsApiV1CryptoReportsGetQueryKey = (params?: ListReportsApiV1CryptoReportsGetParams,) => {
+    return [
+    `/api/v1/crypto/reports`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListReportsApiV1CryptoReportsGetQueryOptions = <TData = Awaited<ReturnType<typeof listReportsApiV1CryptoReportsGet>>, TError = ErrorResponse>(params?: ListReportsApiV1CryptoReportsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReportsApiV1CryptoReportsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListReportsApiV1CryptoReportsGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReportsApiV1CryptoReportsGet>>> = ({ signal }) => listReportsApiV1CryptoReportsGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReportsApiV1CryptoReportsGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListReportsApiV1CryptoReportsGetQueryResult = NonNullable<Awaited<ReturnType<typeof listReportsApiV1CryptoReportsGet>>>
+export type ListReportsApiV1CryptoReportsGetQueryError = ErrorResponse
+
+
+export function useListReportsApiV1CryptoReportsGet<TData = Awaited<ReturnType<typeof listReportsApiV1CryptoReportsGet>>, TError = ErrorResponse>(
+ params: undefined |  ListReportsApiV1CryptoReportsGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReportsApiV1CryptoReportsGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReportsApiV1CryptoReportsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listReportsApiV1CryptoReportsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListReportsApiV1CryptoReportsGet<TData = Awaited<ReturnType<typeof listReportsApiV1CryptoReportsGet>>, TError = ErrorResponse>(
+ params?: ListReportsApiV1CryptoReportsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReportsApiV1CryptoReportsGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReportsApiV1CryptoReportsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listReportsApiV1CryptoReportsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListReportsApiV1CryptoReportsGet<TData = Awaited<ReturnType<typeof listReportsApiV1CryptoReportsGet>>, TError = ErrorResponse>(
+ params?: ListReportsApiV1CryptoReportsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReportsApiV1CryptoReportsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Victim scam reports
+ */
+
+export function useListReportsApiV1CryptoReportsGet<TData = Awaited<ReturnType<typeof listReportsApiV1CryptoReportsGet>>, TError = ErrorResponse>(
+ params?: ListReportsApiV1CryptoReportsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReportsApiV1CryptoReportsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListReportsApiV1CryptoReportsGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createReportApiV1CryptoReportsPostResponse201 = {
+  data: ScamReportRead
+  status: 201
+}
+
+export type createReportApiV1CryptoReportsPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type createReportApiV1CryptoReportsPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type createReportApiV1CryptoReportsPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type createReportApiV1CryptoReportsPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type createReportApiV1CryptoReportsPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type createReportApiV1CryptoReportsPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type createReportApiV1CryptoReportsPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type createReportApiV1CryptoReportsPostResponseSuccess = (createReportApiV1CryptoReportsPostResponse201) & {
+  headers: Headers;
+};
+export type createReportApiV1CryptoReportsPostResponseError = (createReportApiV1CryptoReportsPostResponse400 | createReportApiV1CryptoReportsPostResponse401 | createReportApiV1CryptoReportsPostResponse403 | createReportApiV1CryptoReportsPostResponse404 | createReportApiV1CryptoReportsPostResponse409 | createReportApiV1CryptoReportsPostResponse422 | createReportApiV1CryptoReportsPostResponse429) & {
+  headers: Headers;
+};
+
+export type createReportApiV1CryptoReportsPostResponse = (createReportApiV1CryptoReportsPostResponseSuccess | createReportApiV1CryptoReportsPostResponseError)
+
+export const getCreateReportApiV1CryptoReportsPostUrl = (params?: CreateReportApiV1CryptoReportsPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/reports?${stringifiedParams}` : `/api/v1/crypto/reports`
+}
+
+/**
+ * @summary File a victim scam report
+ */
+export const createReportApiV1CryptoReportsPost = async (scamReportCreate: ScamReportCreate,
+    params?: CreateReportApiV1CryptoReportsPostParams, options?: Parameters<typeof customInstance>[1]): Promise<createReportApiV1CryptoReportsPostResponse> => {
+
+  return customInstance<createReportApiV1CryptoReportsPostResponse>(getCreateReportApiV1CryptoReportsPostUrl(params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(scamReportCreate)
+  }
+);}
+
+
+
+
+
+export const getCreateReportApiV1CryptoReportsPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReportApiV1CryptoReportsPost>>, TError,{data: ScamReportCreate;params?: CreateReportApiV1CryptoReportsPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createReportApiV1CryptoReportsPost>>, TError,{data: ScamReportCreate;params?: CreateReportApiV1CryptoReportsPostParams}, TContext> => {
+
+const mutationKey = ['createReportApiV1CryptoReportsPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createReportApiV1CryptoReportsPost>>, {data: ScamReportCreate;params?: CreateReportApiV1CryptoReportsPostParams}> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  createReportApiV1CryptoReportsPost(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateReportApiV1CryptoReportsPostMutationResult = NonNullable<Awaited<ReturnType<typeof createReportApiV1CryptoReportsPost>>>
+    export type CreateReportApiV1CryptoReportsPostMutationBody = ScamReportCreate
+    export type CreateReportApiV1CryptoReportsPostMutationError = ErrorResponse
+
+    /**
+ * @summary File a victim scam report
+ */
+export const useCreateReportApiV1CryptoReportsPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReportApiV1CryptoReportsPost>>, TError,{data: ScamReportCreate;params?: CreateReportApiV1CryptoReportsPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createReportApiV1CryptoReportsPost>>,
+        TError,
+        {data: ScamReportCreate;params?: CreateReportApiV1CryptoReportsPostParams},
+        TContext
+      > => {
+      return useMutation(getCreateReportApiV1CryptoReportsPostMutationOptions(options), queryClient);
+    }
+
+export type getReportApiV1CryptoReportsReportIdGetResponse200 = {
+  data: ScamReportRead
+  status: 200
+}
+
+export type getReportApiV1CryptoReportsReportIdGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getReportApiV1CryptoReportsReportIdGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getReportApiV1CryptoReportsReportIdGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getReportApiV1CryptoReportsReportIdGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getReportApiV1CryptoReportsReportIdGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type getReportApiV1CryptoReportsReportIdGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type getReportApiV1CryptoReportsReportIdGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type getReportApiV1CryptoReportsReportIdGetResponseSuccess = (getReportApiV1CryptoReportsReportIdGetResponse200) & {
+  headers: Headers;
+};
+export type getReportApiV1CryptoReportsReportIdGetResponseError = (getReportApiV1CryptoReportsReportIdGetResponse400 | getReportApiV1CryptoReportsReportIdGetResponse401 | getReportApiV1CryptoReportsReportIdGetResponse403 | getReportApiV1CryptoReportsReportIdGetResponse404 | getReportApiV1CryptoReportsReportIdGetResponse409 | getReportApiV1CryptoReportsReportIdGetResponse422 | getReportApiV1CryptoReportsReportIdGetResponse429) & {
+  headers: Headers;
+};
+
+export type getReportApiV1CryptoReportsReportIdGetResponse = (getReportApiV1CryptoReportsReportIdGetResponseSuccess | getReportApiV1CryptoReportsReportIdGetResponseError)
+
+export const getGetReportApiV1CryptoReportsReportIdGetUrl = (reportId: string,
+    params?: GetReportApiV1CryptoReportsReportIdGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/reports/${reportId}?${stringifiedParams}` : `/api/v1/crypto/reports/${reportId}`
+}
+
+/**
+ * @summary One victim report
+ */
+export const getReportApiV1CryptoReportsReportIdGet = async (reportId: string,
+    params?: GetReportApiV1CryptoReportsReportIdGetParams, options?: Parameters<typeof customInstance>[1]): Promise<getReportApiV1CryptoReportsReportIdGetResponse> => {
+
+  return customInstance<getReportApiV1CryptoReportsReportIdGetResponse>(getGetReportApiV1CryptoReportsReportIdGetUrl(reportId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetReportApiV1CryptoReportsReportIdGetQueryKey = (reportId: string,
+    params?: GetReportApiV1CryptoReportsReportIdGetParams,) => {
+    return [
+    `/api/v1/crypto/reports/${reportId}`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetReportApiV1CryptoReportsReportIdGetQueryOptions = <TData = Awaited<ReturnType<typeof getReportApiV1CryptoReportsReportIdGet>>, TError = ErrorResponse>(reportId: string,
+    params?: GetReportApiV1CryptoReportsReportIdGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReportApiV1CryptoReportsReportIdGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetReportApiV1CryptoReportsReportIdGetQueryKey(reportId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getReportApiV1CryptoReportsReportIdGet>>> = ({ signal }) => getReportApiV1CryptoReportsReportIdGet(reportId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: reportId !== null && reportId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReportApiV1CryptoReportsReportIdGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetReportApiV1CryptoReportsReportIdGetQueryResult = NonNullable<Awaited<ReturnType<typeof getReportApiV1CryptoReportsReportIdGet>>>
+export type GetReportApiV1CryptoReportsReportIdGetQueryError = ErrorResponse
+
+
+export function useGetReportApiV1CryptoReportsReportIdGet<TData = Awaited<ReturnType<typeof getReportApiV1CryptoReportsReportIdGet>>, TError = ErrorResponse>(
+ reportId: string,
+    params: undefined |  GetReportApiV1CryptoReportsReportIdGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReportApiV1CryptoReportsReportIdGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReportApiV1CryptoReportsReportIdGet>>,
+          TError,
+          Awaited<ReturnType<typeof getReportApiV1CryptoReportsReportIdGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetReportApiV1CryptoReportsReportIdGet<TData = Awaited<ReturnType<typeof getReportApiV1CryptoReportsReportIdGet>>, TError = ErrorResponse>(
+ reportId: string,
+    params?: GetReportApiV1CryptoReportsReportIdGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReportApiV1CryptoReportsReportIdGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReportApiV1CryptoReportsReportIdGet>>,
+          TError,
+          Awaited<ReturnType<typeof getReportApiV1CryptoReportsReportIdGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetReportApiV1CryptoReportsReportIdGet<TData = Awaited<ReturnType<typeof getReportApiV1CryptoReportsReportIdGet>>, TError = ErrorResponse>(
+ reportId: string,
+    params?: GetReportApiV1CryptoReportsReportIdGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReportApiV1CryptoReportsReportIdGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One victim report
+ */
+
+export function useGetReportApiV1CryptoReportsReportIdGet<TData = Awaited<ReturnType<typeof getReportApiV1CryptoReportsReportIdGet>>, TError = ErrorResponse>(
+ reportId: string,
+    params?: GetReportApiV1CryptoReportsReportIdGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReportApiV1CryptoReportsReportIdGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetReportApiV1CryptoReportsReportIdGetQueryOptions(reportId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type updateReportApiV1CryptoReportsReportIdPatchResponse200 = {
+  data: ScamReportRead
+  status: 200
+}
+
+export type updateReportApiV1CryptoReportsReportIdPatchResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type updateReportApiV1CryptoReportsReportIdPatchResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type updateReportApiV1CryptoReportsReportIdPatchResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type updateReportApiV1CryptoReportsReportIdPatchResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type updateReportApiV1CryptoReportsReportIdPatchResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type updateReportApiV1CryptoReportsReportIdPatchResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type updateReportApiV1CryptoReportsReportIdPatchResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type updateReportApiV1CryptoReportsReportIdPatchResponseSuccess = (updateReportApiV1CryptoReportsReportIdPatchResponse200) & {
+  headers: Headers;
+};
+export type updateReportApiV1CryptoReportsReportIdPatchResponseError = (updateReportApiV1CryptoReportsReportIdPatchResponse400 | updateReportApiV1CryptoReportsReportIdPatchResponse401 | updateReportApiV1CryptoReportsReportIdPatchResponse403 | updateReportApiV1CryptoReportsReportIdPatchResponse404 | updateReportApiV1CryptoReportsReportIdPatchResponse409 | updateReportApiV1CryptoReportsReportIdPatchResponse422 | updateReportApiV1CryptoReportsReportIdPatchResponse429) & {
+  headers: Headers;
+};
+
+export type updateReportApiV1CryptoReportsReportIdPatchResponse = (updateReportApiV1CryptoReportsReportIdPatchResponseSuccess | updateReportApiV1CryptoReportsReportIdPatchResponseError)
+
+export const getUpdateReportApiV1CryptoReportsReportIdPatchUrl = (reportId: string,
+    params?: UpdateReportApiV1CryptoReportsReportIdPatchParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/reports/${reportId}?${stringifiedParams}` : `/api/v1/crypto/reports/${reportId}`
+}
+
+/**
+ * @summary Update a report's status or sharing
+ */
+export const updateReportApiV1CryptoReportsReportIdPatch = async (reportId: string,
+    scamReportUpdate: ScamReportUpdate,
+    params?: UpdateReportApiV1CryptoReportsReportIdPatchParams, options?: Parameters<typeof customInstance>[1]): Promise<updateReportApiV1CryptoReportsReportIdPatchResponse> => {
+
+  return customInstance<updateReportApiV1CryptoReportsReportIdPatchResponse>(getUpdateReportApiV1CryptoReportsReportIdPatchUrl(reportId,params),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(scamReportUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateReportApiV1CryptoReportsReportIdPatchMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateReportApiV1CryptoReportsReportIdPatch>>, TError,{reportId: string;data: ScamReportUpdate;params?: UpdateReportApiV1CryptoReportsReportIdPatchParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateReportApiV1CryptoReportsReportIdPatch>>, TError,{reportId: string;data: ScamReportUpdate;params?: UpdateReportApiV1CryptoReportsReportIdPatchParams}, TContext> => {
+
+const mutationKey = ['updateReportApiV1CryptoReportsReportIdPatch'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateReportApiV1CryptoReportsReportIdPatch>>, {reportId: string;data: ScamReportUpdate;params?: UpdateReportApiV1CryptoReportsReportIdPatchParams}> = (props) => {
+          const {reportId,data,params} = props ?? {};
+
+          return  updateReportApiV1CryptoReportsReportIdPatch(reportId,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateReportApiV1CryptoReportsReportIdPatchMutationResult = NonNullable<Awaited<ReturnType<typeof updateReportApiV1CryptoReportsReportIdPatch>>>
+    export type UpdateReportApiV1CryptoReportsReportIdPatchMutationBody = ScamReportUpdate
+    export type UpdateReportApiV1CryptoReportsReportIdPatchMutationError = ErrorResponse
+
+    /**
+ * @summary Update a report's status or sharing
+ */
+export const useUpdateReportApiV1CryptoReportsReportIdPatch = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateReportApiV1CryptoReportsReportIdPatch>>, TError,{reportId: string;data: ScamReportUpdate;params?: UpdateReportApiV1CryptoReportsReportIdPatchParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateReportApiV1CryptoReportsReportIdPatch>>,
+        TError,
+        {reportId: string;data: ScamReportUpdate;params?: UpdateReportApiV1CryptoReportsReportIdPatchParams},
+        TContext
+      > => {
+      return useMutation(getUpdateReportApiV1CryptoReportsReportIdPatchMutationOptions(options), queryClient);
+    }
+
+export type listInvestigationsApiV1CryptoInvestigationsGetResponse200 = {
+  data: InvestigationPage
+  status: 200
+}
+
+export type listInvestigationsApiV1CryptoInvestigationsGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listInvestigationsApiV1CryptoInvestigationsGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listInvestigationsApiV1CryptoInvestigationsGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listInvestigationsApiV1CryptoInvestigationsGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listInvestigationsApiV1CryptoInvestigationsGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listInvestigationsApiV1CryptoInvestigationsGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listInvestigationsApiV1CryptoInvestigationsGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listInvestigationsApiV1CryptoInvestigationsGetResponseSuccess = (listInvestigationsApiV1CryptoInvestigationsGetResponse200) & {
+  headers: Headers;
+};
+export type listInvestigationsApiV1CryptoInvestigationsGetResponseError = (listInvestigationsApiV1CryptoInvestigationsGetResponse400 | listInvestigationsApiV1CryptoInvestigationsGetResponse401 | listInvestigationsApiV1CryptoInvestigationsGetResponse403 | listInvestigationsApiV1CryptoInvestigationsGetResponse404 | listInvestigationsApiV1CryptoInvestigationsGetResponse409 | listInvestigationsApiV1CryptoInvestigationsGetResponse422 | listInvestigationsApiV1CryptoInvestigationsGetResponse429) & {
+  headers: Headers;
+};
+
+export type listInvestigationsApiV1CryptoInvestigationsGetResponse = (listInvestigationsApiV1CryptoInvestigationsGetResponseSuccess | listInvestigationsApiV1CryptoInvestigationsGetResponseError)
+
+export const getListInvestigationsApiV1CryptoInvestigationsGetUrl = (params?: ListInvestigationsApiV1CryptoInvestigationsGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/investigations?${stringifiedParams}` : `/api/v1/crypto/investigations`
+}
+
+/**
+ * @summary Crypto investigations
+ */
+export const listInvestigationsApiV1CryptoInvestigationsGet = async (params?: ListInvestigationsApiV1CryptoInvestigationsGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listInvestigationsApiV1CryptoInvestigationsGetResponse> => {
+
+  return customInstance<listInvestigationsApiV1CryptoInvestigationsGetResponse>(getListInvestigationsApiV1CryptoInvestigationsGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListInvestigationsApiV1CryptoInvestigationsGetQueryKey = (params?: ListInvestigationsApiV1CryptoInvestigationsGetParams,) => {
+    return [
+    `/api/v1/crypto/investigations`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListInvestigationsApiV1CryptoInvestigationsGetQueryOptions = <TData = Awaited<ReturnType<typeof listInvestigationsApiV1CryptoInvestigationsGet>>, TError = ErrorResponse>(params?: ListInvestigationsApiV1CryptoInvestigationsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvestigationsApiV1CryptoInvestigationsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListInvestigationsApiV1CryptoInvestigationsGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listInvestigationsApiV1CryptoInvestigationsGet>>> = ({ signal }) => listInvestigationsApiV1CryptoInvestigationsGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listInvestigationsApiV1CryptoInvestigationsGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListInvestigationsApiV1CryptoInvestigationsGetQueryResult = NonNullable<Awaited<ReturnType<typeof listInvestigationsApiV1CryptoInvestigationsGet>>>
+export type ListInvestigationsApiV1CryptoInvestigationsGetQueryError = ErrorResponse
+
+
+export function useListInvestigationsApiV1CryptoInvestigationsGet<TData = Awaited<ReturnType<typeof listInvestigationsApiV1CryptoInvestigationsGet>>, TError = ErrorResponse>(
+ params: undefined |  ListInvestigationsApiV1CryptoInvestigationsGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvestigationsApiV1CryptoInvestigationsGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInvestigationsApiV1CryptoInvestigationsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listInvestigationsApiV1CryptoInvestigationsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListInvestigationsApiV1CryptoInvestigationsGet<TData = Awaited<ReturnType<typeof listInvestigationsApiV1CryptoInvestigationsGet>>, TError = ErrorResponse>(
+ params?: ListInvestigationsApiV1CryptoInvestigationsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvestigationsApiV1CryptoInvestigationsGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listInvestigationsApiV1CryptoInvestigationsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listInvestigationsApiV1CryptoInvestigationsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListInvestigationsApiV1CryptoInvestigationsGet<TData = Awaited<ReturnType<typeof listInvestigationsApiV1CryptoInvestigationsGet>>, TError = ErrorResponse>(
+ params?: ListInvestigationsApiV1CryptoInvestigationsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvestigationsApiV1CryptoInvestigationsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Crypto investigations
+ */
+
+export function useListInvestigationsApiV1CryptoInvestigationsGet<TData = Awaited<ReturnType<typeof listInvestigationsApiV1CryptoInvestigationsGet>>, TError = ErrorResponse>(
+ params?: ListInvestigationsApiV1CryptoInvestigationsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listInvestigationsApiV1CryptoInvestigationsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListInvestigationsApiV1CryptoInvestigationsGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createInvestigationApiV1CryptoInvestigationsPostResponse201 = {
+  data: InvestigationRead
+  status: 201
+}
+
+export type createInvestigationApiV1CryptoInvestigationsPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type createInvestigationApiV1CryptoInvestigationsPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type createInvestigationApiV1CryptoInvestigationsPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type createInvestigationApiV1CryptoInvestigationsPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type createInvestigationApiV1CryptoInvestigationsPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type createInvestigationApiV1CryptoInvestigationsPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type createInvestigationApiV1CryptoInvestigationsPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type createInvestigationApiV1CryptoInvestigationsPostResponseSuccess = (createInvestigationApiV1CryptoInvestigationsPostResponse201) & {
+  headers: Headers;
+};
+export type createInvestigationApiV1CryptoInvestigationsPostResponseError = (createInvestigationApiV1CryptoInvestigationsPostResponse400 | createInvestigationApiV1CryptoInvestigationsPostResponse401 | createInvestigationApiV1CryptoInvestigationsPostResponse403 | createInvestigationApiV1CryptoInvestigationsPostResponse404 | createInvestigationApiV1CryptoInvestigationsPostResponse409 | createInvestigationApiV1CryptoInvestigationsPostResponse422 | createInvestigationApiV1CryptoInvestigationsPostResponse429) & {
+  headers: Headers;
+};
+
+export type createInvestigationApiV1CryptoInvestigationsPostResponse = (createInvestigationApiV1CryptoInvestigationsPostResponseSuccess | createInvestigationApiV1CryptoInvestigationsPostResponseError)
+
+export const getCreateInvestigationApiV1CryptoInvestigationsPostUrl = (params?: CreateInvestigationApiV1CryptoInvestigationsPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/investigations?${stringifiedParams}` : `/api/v1/crypto/investigations`
+}
+
+/**
+ * @summary Open an investigation
+ */
+export const createInvestigationApiV1CryptoInvestigationsPost = async (investigationCreate: InvestigationCreate,
+    params?: CreateInvestigationApiV1CryptoInvestigationsPostParams, options?: Parameters<typeof customInstance>[1]): Promise<createInvestigationApiV1CryptoInvestigationsPostResponse> => {
+
+  return customInstance<createInvestigationApiV1CryptoInvestigationsPostResponse>(getCreateInvestigationApiV1CryptoInvestigationsPostUrl(params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(investigationCreate)
+  }
+);}
+
+
+
+
+
+export const getCreateInvestigationApiV1CryptoInvestigationsPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createInvestigationApiV1CryptoInvestigationsPost>>, TError,{data: InvestigationCreate;params?: CreateInvestigationApiV1CryptoInvestigationsPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createInvestigationApiV1CryptoInvestigationsPost>>, TError,{data: InvestigationCreate;params?: CreateInvestigationApiV1CryptoInvestigationsPostParams}, TContext> => {
+
+const mutationKey = ['createInvestigationApiV1CryptoInvestigationsPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createInvestigationApiV1CryptoInvestigationsPost>>, {data: InvestigationCreate;params?: CreateInvestigationApiV1CryptoInvestigationsPostParams}> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  createInvestigationApiV1CryptoInvestigationsPost(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateInvestigationApiV1CryptoInvestigationsPostMutationResult = NonNullable<Awaited<ReturnType<typeof createInvestigationApiV1CryptoInvestigationsPost>>>
+    export type CreateInvestigationApiV1CryptoInvestigationsPostMutationBody = InvestigationCreate
+    export type CreateInvestigationApiV1CryptoInvestigationsPostMutationError = ErrorResponse
+
+    /**
+ * @summary Open an investigation
+ */
+export const useCreateInvestigationApiV1CryptoInvestigationsPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createInvestigationApiV1CryptoInvestigationsPost>>, TError,{data: InvestigationCreate;params?: CreateInvestigationApiV1CryptoInvestigationsPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createInvestigationApiV1CryptoInvestigationsPost>>,
+        TError,
+        {data: InvestigationCreate;params?: CreateInvestigationApiV1CryptoInvestigationsPostParams},
+        TContext
+      > => {
+      return useMutation(getCreateInvestigationApiV1CryptoInvestigationsPostMutationOptions(options), queryClient);
+    }
+
+export type getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse200 = {
+  data: InvestigationRead
+  status: 200
+}
+
+export type getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponseSuccess = (getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse200) & {
+  headers: Headers;
+};
+export type getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponseError = (getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse400 | getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse401 | getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse403 | getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse404 | getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse409 | getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse422 | getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse429) & {
+  headers: Headers;
+};
+
+export type getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse = (getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponseSuccess | getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponseError)
+
+export const getGetInvestigationApiV1CryptoInvestigationsInvestigationIdGetUrl = (investigationId: string,
+    params?: GetInvestigationApiV1CryptoInvestigationsInvestigationIdGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/investigations/${investigationId}?${stringifiedParams}` : `/api/v1/crypto/investigations/${investigationId}`
+}
+
+/**
+ * @summary One investigation
+ */
+export const getInvestigationApiV1CryptoInvestigationsInvestigationIdGet = async (investigationId: string,
+    params?: GetInvestigationApiV1CryptoInvestigationsInvestigationIdGetParams, options?: Parameters<typeof customInstance>[1]): Promise<getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse> => {
+
+  return customInstance<getInvestigationApiV1CryptoInvestigationsInvestigationIdGetResponse>(getGetInvestigationApiV1CryptoInvestigationsInvestigationIdGetUrl(investigationId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetInvestigationApiV1CryptoInvestigationsInvestigationIdGetQueryKey = (investigationId: string,
+    params?: GetInvestigationApiV1CryptoInvestigationsInvestigationIdGetParams,) => {
+    return [
+    `/api/v1/crypto/investigations/${investigationId}`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetInvestigationApiV1CryptoInvestigationsInvestigationIdGetQueryOptions = <TData = Awaited<ReturnType<typeof getInvestigationApiV1CryptoInvestigationsInvestigationIdGet>>, TError = ErrorResponse>(investigationId: string,
+    params?: GetInvestigationApiV1CryptoInvestigationsInvestigationIdGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvestigationApiV1CryptoInvestigationsInvestigationIdGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetInvestigationApiV1CryptoInvestigationsInvestigationIdGetQueryKey(investigationId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInvestigationApiV1CryptoInvestigationsInvestigationIdGet>>> = ({ signal }) => getInvestigationApiV1CryptoInvestigationsInvestigationIdGet(investigationId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: investigationId !== null && investigationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInvestigationApiV1CryptoInvestigationsInvestigationIdGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetInvestigationApiV1CryptoInvestigationsInvestigationIdGetQueryResult = NonNullable<Awaited<ReturnType<typeof getInvestigationApiV1CryptoInvestigationsInvestigationIdGet>>>
+export type GetInvestigationApiV1CryptoInvestigationsInvestigationIdGetQueryError = ErrorResponse
+
+
+export function useGetInvestigationApiV1CryptoInvestigationsInvestigationIdGet<TData = Awaited<ReturnType<typeof getInvestigationApiV1CryptoInvestigationsInvestigationIdGet>>, TError = ErrorResponse>(
+ investigationId: string,
+    params: undefined |  GetInvestigationApiV1CryptoInvestigationsInvestigationIdGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvestigationApiV1CryptoInvestigationsInvestigationIdGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInvestigationApiV1CryptoInvestigationsInvestigationIdGet>>,
+          TError,
+          Awaited<ReturnType<typeof getInvestigationApiV1CryptoInvestigationsInvestigationIdGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInvestigationApiV1CryptoInvestigationsInvestigationIdGet<TData = Awaited<ReturnType<typeof getInvestigationApiV1CryptoInvestigationsInvestigationIdGet>>, TError = ErrorResponse>(
+ investigationId: string,
+    params?: GetInvestigationApiV1CryptoInvestigationsInvestigationIdGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvestigationApiV1CryptoInvestigationsInvestigationIdGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getInvestigationApiV1CryptoInvestigationsInvestigationIdGet>>,
+          TError,
+          Awaited<ReturnType<typeof getInvestigationApiV1CryptoInvestigationsInvestigationIdGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetInvestigationApiV1CryptoInvestigationsInvestigationIdGet<TData = Awaited<ReturnType<typeof getInvestigationApiV1CryptoInvestigationsInvestigationIdGet>>, TError = ErrorResponse>(
+ investigationId: string,
+    params?: GetInvestigationApiV1CryptoInvestigationsInvestigationIdGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvestigationApiV1CryptoInvestigationsInvestigationIdGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One investigation
+ */
+
+export function useGetInvestigationApiV1CryptoInvestigationsInvestigationIdGet<TData = Awaited<ReturnType<typeof getInvestigationApiV1CryptoInvestigationsInvestigationIdGet>>, TError = ErrorResponse>(
+ investigationId: string,
+    params?: GetInvestigationApiV1CryptoInvestigationsInvestigationIdGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getInvestigationApiV1CryptoInvestigationsInvestigationIdGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetInvestigationApiV1CryptoInvestigationsInvestigationIdGetQueryOptions(investigationId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse200 = {
+  data: InvestigationRead
+  status: 200
+}
+
+export type updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponseSuccess = (updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse200) & {
+  headers: Headers;
+};
+export type updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponseError = (updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse400 | updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse401 | updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse403 | updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse404 | updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse409 | updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse422 | updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse429) & {
+  headers: Headers;
+};
+
+export type updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse = (updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponseSuccess | updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponseError)
+
+export const getUpdateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchUrl = (investigationId: string,
+    params?: UpdateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/investigations/${investigationId}?${stringifiedParams}` : `/api/v1/crypto/investigations/${investigationId}`
+}
+
+/**
+ * @summary Update an investigation
+ */
+export const updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatch = async (investigationId: string,
+    investigationUpdate: InvestigationUpdate,
+    params?: UpdateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchParams, options?: Parameters<typeof customInstance>[1]): Promise<updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse> => {
+
+  return customInstance<updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchResponse>(getUpdateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchUrl(investigationId,params),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(investigationUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatch>>, TError,{investigationId: string;data: InvestigationUpdate;params?: UpdateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatch>>, TError,{investigationId: string;data: InvestigationUpdate;params?: UpdateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchParams}, TContext> => {
+
+const mutationKey = ['updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatch'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatch>>, {investigationId: string;data: InvestigationUpdate;params?: UpdateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchParams}> = (props) => {
+          const {investigationId,data,params} = props ?? {};
+
+          return  updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatch(investigationId,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchMutationResult = NonNullable<Awaited<ReturnType<typeof updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatch>>>
+    export type UpdateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchMutationBody = InvestigationUpdate
+    export type UpdateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchMutationError = ErrorResponse
+
+    /**
+ * @summary Update an investigation
+ */
+export const useUpdateInvestigationApiV1CryptoInvestigationsInvestigationIdPatch = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatch>>, TError,{investigationId: string;data: InvestigationUpdate;params?: UpdateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateInvestigationApiV1CryptoInvestigationsInvestigationIdPatch>>,
+        TError,
+        {investigationId: string;data: InvestigationUpdate;params?: UpdateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchParams},
+        TContext
+      > => {
+      return useMutation(getUpdateInvestigationApiV1CryptoInvestigationsInvestigationIdPatchMutationOptions(options), queryClient);
+    }
+
+export type addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse200 = {
+  data: InvestigationRead
+  status: 200
+}
+
+export type addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponseSuccess = (addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse200) & {
+  headers: Headers;
+};
+export type addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponseError = (addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse400 | addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse401 | addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse403 | addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse404 | addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse409 | addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse422 | addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse429) & {
+  headers: Headers;
+};
+
+export type addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse = (addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponseSuccess | addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponseError)
+
+export const getAddInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostUrl = (investigationId: string,
+    params?: AddInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/investigations/${investigationId}/addresses?${stringifiedParams}` : `/api/v1/crypto/investigations/${investigationId}/addresses`
+}
+
+/**
+ * @summary Add an address
+ */
+export const addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPost = async (investigationId: string,
+    investigationAddressIn: InvestigationAddressIn,
+    params?: AddInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostParams, options?: Parameters<typeof customInstance>[1]): Promise<addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse> => {
+
+  return customInstance<addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostResponse>(getAddInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostUrl(investigationId,params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(investigationAddressIn)
+  }
+);}
+
+
+
+
+
+export const getAddInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPost>>, TError,{investigationId: string;data: InvestigationAddressIn;params?: AddInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPost>>, TError,{investigationId: string;data: InvestigationAddressIn;params?: AddInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostParams}, TContext> => {
+
+const mutationKey = ['addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPost>>, {investigationId: string;data: InvestigationAddressIn;params?: AddInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostParams}> = (props) => {
+          const {investigationId,data,params} = props ?? {};
+
+          return  addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPost(investigationId,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostMutationResult = NonNullable<Awaited<ReturnType<typeof addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPost>>>
+    export type AddInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostMutationBody = InvestigationAddressIn
+    export type AddInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostMutationError = ErrorResponse
+
+    /**
+ * @summary Add an address
+ */
+export const useAddInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPost>>, TError,{investigationId: string;data: InvestigationAddressIn;params?: AddInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPost>>,
+        TError,
+        {investigationId: string;data: InvestigationAddressIn;params?: AddInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostParams},
+        TContext
+      > => {
+      return useMutation(getAddInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesPostMutationOptions(options), queryClient);
+    }
+
+export type removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse200 = {
+  data: InvestigationRead
+  status: 200
+}
+
+export type removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponseSuccess = (removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse200) & {
+  headers: Headers;
+};
+export type removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponseError = (removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse400 | removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse401 | removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse403 | removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse404 | removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse409 | removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse422 | removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse429) & {
+  headers: Headers;
+};
+
+export type removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse = (removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponseSuccess | removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponseError)
+
+export const getRemoveInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteUrl = (investigationId: string,
+    addressId: string,
+    params?: RemoveInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/investigations/${investigationId}/addresses/${addressId}?${stringifiedParams}` : `/api/v1/crypto/investigations/${investigationId}/addresses/${addressId}`
+}
+
+/**
+ * @summary Remove an address
+ */
+export const removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDelete = async (investigationId: string,
+    addressId: string,
+    params?: RemoveInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteParams, options?: Parameters<typeof customInstance>[1]): Promise<removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse> => {
+
+  return customInstance<removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteResponse>(getRemoveInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteUrl(investigationId,addressId,params),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDelete>>, TError,{investigationId: string;addressId: string;params?: RemoveInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDelete>>, TError,{investigationId: string;addressId: string;params?: RemoveInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteParams}, TContext> => {
+
+const mutationKey = ['removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDelete'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDelete>>, {investigationId: string;addressId: string;params?: RemoveInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteParams}> = (props) => {
+          const {investigationId,addressId,params} = props ?? {};
+
+          return  removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDelete(investigationId,addressId,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDelete>>>
+
+    export type RemoveInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteMutationError = ErrorResponse
+
+    /**
+ * @summary Remove an address
+ */
+export const useRemoveInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDelete = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDelete>>, TError,{investigationId: string;addressId: string;params?: RemoveInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDelete>>,
+        TError,
+        {investigationId: string;addressId: string;params?: RemoveInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteParams},
+        TContext
+      > => {
+      return useMutation(getRemoveInvestigationAddressApiV1CryptoInvestigationsInvestigationIdAddressesAddressIdDeleteMutationOptions(options), queryClient);
+    }
+
+export type getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse200 = {
+  data: DeconflictionRead[]
+  status: 200
+}
+
+export type getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponseSuccess = (getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse200) & {
+  headers: Headers;
+};
+export type getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponseError = (getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse400 | getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse401 | getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse403 | getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse404 | getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse409 | getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse422 | getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse429) & {
+  headers: Headers;
+};
+
+export type getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse = (getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponseSuccess | getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponseError)
+
+export const getGetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetUrl = (investigationId: string,
+    params?: GetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/investigations/${investigationId}/deconfliction?${stringifiedParams}` : `/api/v1/crypto/investigations/${investigationId}/deconfliction`
+}
+
+/**
+ * Counts of other organisations with an open, opted-in investigation on each address. No identities.
+ * @summary Who else is investigating these addresses
+ */
+export const getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet = async (investigationId: string,
+    params?: GetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetParams, options?: Parameters<typeof customInstance>[1]): Promise<getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse> => {
+
+  return customInstance<getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetResponse>(getGetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetUrl(investigationId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetQueryKey = (investigationId: string,
+    params?: GetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetParams,) => {
+    return [
+    `/api/v1/crypto/investigations/${investigationId}/deconfliction`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetQueryOptions = <TData = Awaited<ReturnType<typeof getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet>>, TError = ErrorResponse>(investigationId: string,
+    params?: GetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetQueryKey(investigationId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet>>> = ({ signal }) => getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet(investigationId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: investigationId !== null && investigationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetQueryResult = NonNullable<Awaited<ReturnType<typeof getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet>>>
+export type GetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetQueryError = ErrorResponse
+
+
+export function useGetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet<TData = Awaited<ReturnType<typeof getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet>>, TError = ErrorResponse>(
+ investigationId: string,
+    params: undefined |  GetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet>>,
+          TError,
+          Awaited<ReturnType<typeof getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet<TData = Awaited<ReturnType<typeof getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet>>, TError = ErrorResponse>(
+ investigationId: string,
+    params?: GetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet>>,
+          TError,
+          Awaited<ReturnType<typeof getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet<TData = Awaited<ReturnType<typeof getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet>>, TError = ErrorResponse>(
+ investigationId: string,
+    params?: GetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Who else is investigating these addresses
+ */
+
+export function useGetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet<TData = Awaited<ReturnType<typeof getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet>>, TError = ErrorResponse>(
+ investigationId: string,
+    params?: GetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDeconflictionApiV1CryptoInvestigationsInvestigationIdDeconflictionGetQueryOptions(investigationId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse200 = {
+  data: ContactRequestResult
+  status: 200
+}
+
+export type createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponseSuccess = (createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse200) & {
+  headers: Headers;
+};
+export type createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponseError = (createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse400 | createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse401 | createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse403 | createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse404 | createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse409 | createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse422 | createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse429) & {
+  headers: Headers;
+};
+
+export type createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse = (createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponseSuccess | createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponseError)
+
+export const getCreateContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostUrl = (investigationId: string,
+    params?: CreateContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/investigations/${investigationId}/contact-requests?${stringifiedParams}` : `/api/v1/crypto/investigations/${investigationId}/contact-requests`
+}
+
+/**
+ * @summary Ask other investigating organisations to get in touch
+ */
+export const createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPost = async (investigationId: string,
+    contactRequestCreate: ContactRequestCreate,
+    params?: CreateContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostParams, options?: Parameters<typeof customInstance>[1]): Promise<createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse> => {
+
+  return customInstance<createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostResponse>(getCreateContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostUrl(investigationId,params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(contactRequestCreate)
+  }
+);}
+
+
+
+
+
+export const getCreateContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPost>>, TError,{investigationId: string;data: ContactRequestCreate;params?: CreateContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPost>>, TError,{investigationId: string;data: ContactRequestCreate;params?: CreateContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostParams}, TContext> => {
+
+const mutationKey = ['createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPost>>, {investigationId: string;data: ContactRequestCreate;params?: CreateContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostParams}> = (props) => {
+          const {investigationId,data,params} = props ?? {};
+
+          return  createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPost(investigationId,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostMutationResult = NonNullable<Awaited<ReturnType<typeof createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPost>>>
+    export type CreateContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostMutationBody = ContactRequestCreate
+    export type CreateContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostMutationError = ErrorResponse
+
+    /**
+ * @summary Ask other investigating organisations to get in touch
+ */
+export const useCreateContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPost>>, TError,{investigationId: string;data: ContactRequestCreate;params?: CreateContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPost>>,
+        TError,
+        {investigationId: string;data: ContactRequestCreate;params?: CreateContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostParams},
+        TContext
+      > => {
+      return useMutation(getCreateContactRequestApiV1CryptoInvestigationsInvestigationIdContactRequestsPostMutationOptions(options), queryClient);
+    }
+
+export type listContactRequestsApiV1CryptoContactRequestsGetResponse200 = {
+  data: ContactRequestRead[]
+  status: 200
+}
+
+export type listContactRequestsApiV1CryptoContactRequestsGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listContactRequestsApiV1CryptoContactRequestsGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listContactRequestsApiV1CryptoContactRequestsGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listContactRequestsApiV1CryptoContactRequestsGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listContactRequestsApiV1CryptoContactRequestsGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listContactRequestsApiV1CryptoContactRequestsGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listContactRequestsApiV1CryptoContactRequestsGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listContactRequestsApiV1CryptoContactRequestsGetResponseSuccess = (listContactRequestsApiV1CryptoContactRequestsGetResponse200) & {
+  headers: Headers;
+};
+export type listContactRequestsApiV1CryptoContactRequestsGetResponseError = (listContactRequestsApiV1CryptoContactRequestsGetResponse400 | listContactRequestsApiV1CryptoContactRequestsGetResponse401 | listContactRequestsApiV1CryptoContactRequestsGetResponse403 | listContactRequestsApiV1CryptoContactRequestsGetResponse404 | listContactRequestsApiV1CryptoContactRequestsGetResponse409 | listContactRequestsApiV1CryptoContactRequestsGetResponse422 | listContactRequestsApiV1CryptoContactRequestsGetResponse429) & {
+  headers: Headers;
+};
+
+export type listContactRequestsApiV1CryptoContactRequestsGetResponse = (listContactRequestsApiV1CryptoContactRequestsGetResponseSuccess | listContactRequestsApiV1CryptoContactRequestsGetResponseError)
+
+export const getListContactRequestsApiV1CryptoContactRequestsGetUrl = (params?: ListContactRequestsApiV1CryptoContactRequestsGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/contact-requests?${stringifiedParams}` : `/api/v1/crypto/contact-requests`
+}
+
+/**
+ * @summary Deconfliction contact requests
+ */
+export const listContactRequestsApiV1CryptoContactRequestsGet = async (params?: ListContactRequestsApiV1CryptoContactRequestsGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listContactRequestsApiV1CryptoContactRequestsGetResponse> => {
+
+  return customInstance<listContactRequestsApiV1CryptoContactRequestsGetResponse>(getListContactRequestsApiV1CryptoContactRequestsGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListContactRequestsApiV1CryptoContactRequestsGetQueryKey = (params?: ListContactRequestsApiV1CryptoContactRequestsGetParams,) => {
+    return [
+    `/api/v1/crypto/contact-requests`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListContactRequestsApiV1CryptoContactRequestsGetQueryOptions = <TData = Awaited<ReturnType<typeof listContactRequestsApiV1CryptoContactRequestsGet>>, TError = ErrorResponse>(params?: ListContactRequestsApiV1CryptoContactRequestsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listContactRequestsApiV1CryptoContactRequestsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListContactRequestsApiV1CryptoContactRequestsGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listContactRequestsApiV1CryptoContactRequestsGet>>> = ({ signal }) => listContactRequestsApiV1CryptoContactRequestsGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listContactRequestsApiV1CryptoContactRequestsGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListContactRequestsApiV1CryptoContactRequestsGetQueryResult = NonNullable<Awaited<ReturnType<typeof listContactRequestsApiV1CryptoContactRequestsGet>>>
+export type ListContactRequestsApiV1CryptoContactRequestsGetQueryError = ErrorResponse
+
+
+export function useListContactRequestsApiV1CryptoContactRequestsGet<TData = Awaited<ReturnType<typeof listContactRequestsApiV1CryptoContactRequestsGet>>, TError = ErrorResponse>(
+ params: undefined |  ListContactRequestsApiV1CryptoContactRequestsGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listContactRequestsApiV1CryptoContactRequestsGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listContactRequestsApiV1CryptoContactRequestsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listContactRequestsApiV1CryptoContactRequestsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListContactRequestsApiV1CryptoContactRequestsGet<TData = Awaited<ReturnType<typeof listContactRequestsApiV1CryptoContactRequestsGet>>, TError = ErrorResponse>(
+ params?: ListContactRequestsApiV1CryptoContactRequestsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listContactRequestsApiV1CryptoContactRequestsGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listContactRequestsApiV1CryptoContactRequestsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listContactRequestsApiV1CryptoContactRequestsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListContactRequestsApiV1CryptoContactRequestsGet<TData = Awaited<ReturnType<typeof listContactRequestsApiV1CryptoContactRequestsGet>>, TError = ErrorResponse>(
+ params?: ListContactRequestsApiV1CryptoContactRequestsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listContactRequestsApiV1CryptoContactRequestsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Deconfliction contact requests
+ */
+
+export function useListContactRequestsApiV1CryptoContactRequestsGet<TData = Awaited<ReturnType<typeof listContactRequestsApiV1CryptoContactRequestsGet>>, TError = ErrorResponse>(
+ params?: ListContactRequestsApiV1CryptoContactRequestsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listContactRequestsApiV1CryptoContactRequestsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListContactRequestsApiV1CryptoContactRequestsGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse200 = {
+  data: ContactRequestRead[]
+  status: 200
+}
+
+export type respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponseSuccess = (respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse200) & {
+  headers: Headers;
+};
+export type respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponseError = (respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse400 | respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse401 | respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse403 | respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse404 | respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse409 | respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse422 | respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse429) & {
+  headers: Headers;
+};
+
+export type respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse = (respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponseSuccess | respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponseError)
+
+export const getRespondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostUrl = (requestId: string,
+    params?: RespondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/contact-requests/${requestId}/respond?${stringifiedParams}` : `/api/v1/crypto/contact-requests/${requestId}/respond`
+}
+
+/**
+ * @summary Accept or decline
+ */
+export const respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPost = async (requestId: string,
+    contactRequestResponse: ContactRequestResponse,
+    params?: RespondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostParams, options?: Parameters<typeof customInstance>[1]): Promise<respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse> => {
+
+  return customInstance<respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostResponse>(getRespondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostUrl(requestId,params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(contactRequestResponse)
+  }
+);}
+
+
+
+
+
+export const getRespondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPost>>, TError,{requestId: string;data: ContactRequestResponse;params?: RespondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPost>>, TError,{requestId: string;data: ContactRequestResponse;params?: RespondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostParams}, TContext> => {
+
+const mutationKey = ['respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPost>>, {requestId: string;data: ContactRequestResponse;params?: RespondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostParams}> = (props) => {
+          const {requestId,data,params} = props ?? {};
+
+          return  respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPost(requestId,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RespondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostMutationResult = NonNullable<Awaited<ReturnType<typeof respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPost>>>
+    export type RespondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostMutationBody = ContactRequestResponse
+    export type RespondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostMutationError = ErrorResponse
+
+    /**
+ * @summary Accept or decline
+ */
+export const useRespondContactRequestApiV1CryptoContactRequestsRequestIdRespondPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPost>>, TError,{requestId: string;data: ContactRequestResponse;params?: RespondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof respondContactRequestApiV1CryptoContactRequestsRequestIdRespondPost>>,
+        TError,
+        {requestId: string;data: ContactRequestResponse;params?: RespondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostParams},
+        TContext
+      > => {
+      return useMutation(getRespondContactRequestApiV1CryptoContactRequestsRequestIdRespondPostMutationOptions(options), queryClient);
+    }
+
+export type getPolicyApiV1CryptoPolicyGetResponse200 = {
+  data: CryptoPolicyRead
+  status: 200
+}
+
+export type getPolicyApiV1CryptoPolicyGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPolicyApiV1CryptoPolicyGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getPolicyApiV1CryptoPolicyGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getPolicyApiV1CryptoPolicyGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPolicyApiV1CryptoPolicyGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type getPolicyApiV1CryptoPolicyGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type getPolicyApiV1CryptoPolicyGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type getPolicyApiV1CryptoPolicyGetResponseSuccess = (getPolicyApiV1CryptoPolicyGetResponse200) & {
+  headers: Headers;
+};
+export type getPolicyApiV1CryptoPolicyGetResponseError = (getPolicyApiV1CryptoPolicyGetResponse400 | getPolicyApiV1CryptoPolicyGetResponse401 | getPolicyApiV1CryptoPolicyGetResponse403 | getPolicyApiV1CryptoPolicyGetResponse404 | getPolicyApiV1CryptoPolicyGetResponse409 | getPolicyApiV1CryptoPolicyGetResponse422 | getPolicyApiV1CryptoPolicyGetResponse429) & {
+  headers: Headers;
+};
+
+export type getPolicyApiV1CryptoPolicyGetResponse = (getPolicyApiV1CryptoPolicyGetResponseSuccess | getPolicyApiV1CryptoPolicyGetResponseError)
+
+export const getGetPolicyApiV1CryptoPolicyGetUrl = (params?: GetPolicyApiV1CryptoPolicyGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/policy?${stringifiedParams}` : `/api/v1/crypto/policy`
+}
+
+/**
+ * @summary Crypto forensics policy
+ */
+export const getPolicyApiV1CryptoPolicyGet = async (params?: GetPolicyApiV1CryptoPolicyGetParams, options?: Parameters<typeof customInstance>[1]): Promise<getPolicyApiV1CryptoPolicyGetResponse> => {
+
+  return customInstance<getPolicyApiV1CryptoPolicyGetResponse>(getGetPolicyApiV1CryptoPolicyGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPolicyApiV1CryptoPolicyGetQueryKey = (params?: GetPolicyApiV1CryptoPolicyGetParams,) => {
+    return [
+    `/api/v1/crypto/policy`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPolicyApiV1CryptoPolicyGetQueryOptions = <TData = Awaited<ReturnType<typeof getPolicyApiV1CryptoPolicyGet>>, TError = ErrorResponse>(params?: GetPolicyApiV1CryptoPolicyGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPolicyApiV1CryptoPolicyGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPolicyApiV1CryptoPolicyGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPolicyApiV1CryptoPolicyGet>>> = ({ signal }) => getPolicyApiV1CryptoPolicyGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPolicyApiV1CryptoPolicyGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPolicyApiV1CryptoPolicyGetQueryResult = NonNullable<Awaited<ReturnType<typeof getPolicyApiV1CryptoPolicyGet>>>
+export type GetPolicyApiV1CryptoPolicyGetQueryError = ErrorResponse
+
+
+export function useGetPolicyApiV1CryptoPolicyGet<TData = Awaited<ReturnType<typeof getPolicyApiV1CryptoPolicyGet>>, TError = ErrorResponse>(
+ params: undefined |  GetPolicyApiV1CryptoPolicyGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPolicyApiV1CryptoPolicyGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPolicyApiV1CryptoPolicyGet>>,
+          TError,
+          Awaited<ReturnType<typeof getPolicyApiV1CryptoPolicyGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPolicyApiV1CryptoPolicyGet<TData = Awaited<ReturnType<typeof getPolicyApiV1CryptoPolicyGet>>, TError = ErrorResponse>(
+ params?: GetPolicyApiV1CryptoPolicyGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPolicyApiV1CryptoPolicyGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPolicyApiV1CryptoPolicyGet>>,
+          TError,
+          Awaited<ReturnType<typeof getPolicyApiV1CryptoPolicyGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPolicyApiV1CryptoPolicyGet<TData = Awaited<ReturnType<typeof getPolicyApiV1CryptoPolicyGet>>, TError = ErrorResponse>(
+ params?: GetPolicyApiV1CryptoPolicyGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPolicyApiV1CryptoPolicyGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Crypto forensics policy
+ */
+
+export function useGetPolicyApiV1CryptoPolicyGet<TData = Awaited<ReturnType<typeof getPolicyApiV1CryptoPolicyGet>>, TError = ErrorResponse>(
+ params?: GetPolicyApiV1CryptoPolicyGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPolicyApiV1CryptoPolicyGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPolicyApiV1CryptoPolicyGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type updatePolicyApiV1CryptoPolicyPutResponse200 = {
+  data: CryptoPolicyRead
+  status: 200
+}
+
+export type updatePolicyApiV1CryptoPolicyPutResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type updatePolicyApiV1CryptoPolicyPutResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type updatePolicyApiV1CryptoPolicyPutResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type updatePolicyApiV1CryptoPolicyPutResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type updatePolicyApiV1CryptoPolicyPutResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type updatePolicyApiV1CryptoPolicyPutResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type updatePolicyApiV1CryptoPolicyPutResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type updatePolicyApiV1CryptoPolicyPutResponseSuccess = (updatePolicyApiV1CryptoPolicyPutResponse200) & {
+  headers: Headers;
+};
+export type updatePolicyApiV1CryptoPolicyPutResponseError = (updatePolicyApiV1CryptoPolicyPutResponse400 | updatePolicyApiV1CryptoPolicyPutResponse401 | updatePolicyApiV1CryptoPolicyPutResponse403 | updatePolicyApiV1CryptoPolicyPutResponse404 | updatePolicyApiV1CryptoPolicyPutResponse409 | updatePolicyApiV1CryptoPolicyPutResponse422 | updatePolicyApiV1CryptoPolicyPutResponse429) & {
+  headers: Headers;
+};
+
+export type updatePolicyApiV1CryptoPolicyPutResponse = (updatePolicyApiV1CryptoPolicyPutResponseSuccess | updatePolicyApiV1CryptoPolicyPutResponseError)
+
+export const getUpdatePolicyApiV1CryptoPolicyPutUrl = (params?: UpdatePolicyApiV1CryptoPolicyPutParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/policy?${stringifiedParams}` : `/api/v1/crypto/policy`
+}
+
+/**
+ * Admins only. travel_rule_hold_band holds outgoing transfers to wallets at that band or above.
+ * @summary Update crypto forensics policy
+ */
+export const updatePolicyApiV1CryptoPolicyPut = async (cryptoPolicyUpdate: CryptoPolicyUpdate,
+    params?: UpdatePolicyApiV1CryptoPolicyPutParams, options?: Parameters<typeof customInstance>[1]): Promise<updatePolicyApiV1CryptoPolicyPutResponse> => {
+
+  return customInstance<updatePolicyApiV1CryptoPolicyPutResponse>(getUpdatePolicyApiV1CryptoPolicyPutUrl(params),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(cryptoPolicyUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdatePolicyApiV1CryptoPolicyPutMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePolicyApiV1CryptoPolicyPut>>, TError,{data: CryptoPolicyUpdate;params?: UpdatePolicyApiV1CryptoPolicyPutParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePolicyApiV1CryptoPolicyPut>>, TError,{data: CryptoPolicyUpdate;params?: UpdatePolicyApiV1CryptoPolicyPutParams}, TContext> => {
+
+const mutationKey = ['updatePolicyApiV1CryptoPolicyPut'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePolicyApiV1CryptoPolicyPut>>, {data: CryptoPolicyUpdate;params?: UpdatePolicyApiV1CryptoPolicyPutParams}> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  updatePolicyApiV1CryptoPolicyPut(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePolicyApiV1CryptoPolicyPutMutationResult = NonNullable<Awaited<ReturnType<typeof updatePolicyApiV1CryptoPolicyPut>>>
+    export type UpdatePolicyApiV1CryptoPolicyPutMutationBody = CryptoPolicyUpdate
+    export type UpdatePolicyApiV1CryptoPolicyPutMutationError = ErrorResponse
+
+    /**
+ * @summary Update crypto forensics policy
+ */
+export const useUpdatePolicyApiV1CryptoPolicyPut = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePolicyApiV1CryptoPolicyPut>>, TError,{data: CryptoPolicyUpdate;params?: UpdatePolicyApiV1CryptoPolicyPutParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updatePolicyApiV1CryptoPolicyPut>>,
+        TError,
+        {data: CryptoPolicyUpdate;params?: UpdatePolicyApiV1CryptoPolicyPutParams},
+        TContext
+      > => {
+      return useMutation(getUpdatePolicyApiV1CryptoPolicyPutMutationOptions(options), queryClient);
+    }
+
+export type listWatchesApiV1CryptoWatchlistGetResponse200 = {
+  data: WatchPage
+  status: 200
+}
+
+export type listWatchesApiV1CryptoWatchlistGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listWatchesApiV1CryptoWatchlistGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listWatchesApiV1CryptoWatchlistGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listWatchesApiV1CryptoWatchlistGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listWatchesApiV1CryptoWatchlistGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listWatchesApiV1CryptoWatchlistGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listWatchesApiV1CryptoWatchlistGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listWatchesApiV1CryptoWatchlistGetResponseSuccess = (listWatchesApiV1CryptoWatchlistGetResponse200) & {
+  headers: Headers;
+};
+export type listWatchesApiV1CryptoWatchlistGetResponseError = (listWatchesApiV1CryptoWatchlistGetResponse400 | listWatchesApiV1CryptoWatchlistGetResponse401 | listWatchesApiV1CryptoWatchlistGetResponse403 | listWatchesApiV1CryptoWatchlistGetResponse404 | listWatchesApiV1CryptoWatchlistGetResponse409 | listWatchesApiV1CryptoWatchlistGetResponse422 | listWatchesApiV1CryptoWatchlistGetResponse429) & {
+  headers: Headers;
+};
+
+export type listWatchesApiV1CryptoWatchlistGetResponse = (listWatchesApiV1CryptoWatchlistGetResponseSuccess | listWatchesApiV1CryptoWatchlistGetResponseError)
+
+export const getListWatchesApiV1CryptoWatchlistGetUrl = (params?: ListWatchesApiV1CryptoWatchlistGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/watchlist?${stringifiedParams}` : `/api/v1/crypto/watchlist`
+}
+
+/**
+ * @summary Monitored wallets
+ */
+export const listWatchesApiV1CryptoWatchlistGet = async (params?: ListWatchesApiV1CryptoWatchlistGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listWatchesApiV1CryptoWatchlistGetResponse> => {
+
+  return customInstance<listWatchesApiV1CryptoWatchlistGetResponse>(getListWatchesApiV1CryptoWatchlistGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListWatchesApiV1CryptoWatchlistGetQueryKey = (params?: ListWatchesApiV1CryptoWatchlistGetParams,) => {
+    return [
+    `/api/v1/crypto/watchlist`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListWatchesApiV1CryptoWatchlistGetQueryOptions = <TData = Awaited<ReturnType<typeof listWatchesApiV1CryptoWatchlistGet>>, TError = ErrorResponse>(params?: ListWatchesApiV1CryptoWatchlistGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWatchesApiV1CryptoWatchlistGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListWatchesApiV1CryptoWatchlistGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listWatchesApiV1CryptoWatchlistGet>>> = ({ signal }) => listWatchesApiV1CryptoWatchlistGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listWatchesApiV1CryptoWatchlistGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListWatchesApiV1CryptoWatchlistGetQueryResult = NonNullable<Awaited<ReturnType<typeof listWatchesApiV1CryptoWatchlistGet>>>
+export type ListWatchesApiV1CryptoWatchlistGetQueryError = ErrorResponse
+
+
+export function useListWatchesApiV1CryptoWatchlistGet<TData = Awaited<ReturnType<typeof listWatchesApiV1CryptoWatchlistGet>>, TError = ErrorResponse>(
+ params: undefined |  ListWatchesApiV1CryptoWatchlistGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWatchesApiV1CryptoWatchlistGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWatchesApiV1CryptoWatchlistGet>>,
+          TError,
+          Awaited<ReturnType<typeof listWatchesApiV1CryptoWatchlistGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWatchesApiV1CryptoWatchlistGet<TData = Awaited<ReturnType<typeof listWatchesApiV1CryptoWatchlistGet>>, TError = ErrorResponse>(
+ params?: ListWatchesApiV1CryptoWatchlistGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWatchesApiV1CryptoWatchlistGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWatchesApiV1CryptoWatchlistGet>>,
+          TError,
+          Awaited<ReturnType<typeof listWatchesApiV1CryptoWatchlistGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWatchesApiV1CryptoWatchlistGet<TData = Awaited<ReturnType<typeof listWatchesApiV1CryptoWatchlistGet>>, TError = ErrorResponse>(
+ params?: ListWatchesApiV1CryptoWatchlistGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWatchesApiV1CryptoWatchlistGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Monitored wallets
+ */
+
+export function useListWatchesApiV1CryptoWatchlistGet<TData = Awaited<ReturnType<typeof listWatchesApiV1CryptoWatchlistGet>>, TError = ErrorResponse>(
+ params?: ListWatchesApiV1CryptoWatchlistGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWatchesApiV1CryptoWatchlistGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListWatchesApiV1CryptoWatchlistGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createWatchApiV1CryptoWatchlistPostResponse201 = {
+  data: WatchRead
+  status: 201
+}
+
+export type createWatchApiV1CryptoWatchlistPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type createWatchApiV1CryptoWatchlistPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type createWatchApiV1CryptoWatchlistPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type createWatchApiV1CryptoWatchlistPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type createWatchApiV1CryptoWatchlistPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type createWatchApiV1CryptoWatchlistPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type createWatchApiV1CryptoWatchlistPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type createWatchApiV1CryptoWatchlistPostResponseSuccess = (createWatchApiV1CryptoWatchlistPostResponse201) & {
+  headers: Headers;
+};
+export type createWatchApiV1CryptoWatchlistPostResponseError = (createWatchApiV1CryptoWatchlistPostResponse400 | createWatchApiV1CryptoWatchlistPostResponse401 | createWatchApiV1CryptoWatchlistPostResponse403 | createWatchApiV1CryptoWatchlistPostResponse404 | createWatchApiV1CryptoWatchlistPostResponse409 | createWatchApiV1CryptoWatchlistPostResponse422 | createWatchApiV1CryptoWatchlistPostResponse429) & {
+  headers: Headers;
+};
+
+export type createWatchApiV1CryptoWatchlistPostResponse = (createWatchApiV1CryptoWatchlistPostResponseSuccess | createWatchApiV1CryptoWatchlistPostResponseError)
+
+export const getCreateWatchApiV1CryptoWatchlistPostUrl = (params?: CreateWatchApiV1CryptoWatchlistPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/watchlist?${stringifiedParams}` : `/api/v1/crypto/watchlist`
+}
+
+/**
+ * Re-screened daily against new labels, sanctions and victim reports; alerts when risk rises.
+ * @summary Monitor a wallet
+ */
+export const createWatchApiV1CryptoWatchlistPost = async (watchCreate: WatchCreate,
+    params?: CreateWatchApiV1CryptoWatchlistPostParams, options?: Parameters<typeof customInstance>[1]): Promise<createWatchApiV1CryptoWatchlistPostResponse> => {
+
+  return customInstance<createWatchApiV1CryptoWatchlistPostResponse>(getCreateWatchApiV1CryptoWatchlistPostUrl(params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(watchCreate)
+  }
+);}
+
+
+
+
+
+export const getCreateWatchApiV1CryptoWatchlistPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWatchApiV1CryptoWatchlistPost>>, TError,{data: WatchCreate;params?: CreateWatchApiV1CryptoWatchlistPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createWatchApiV1CryptoWatchlistPost>>, TError,{data: WatchCreate;params?: CreateWatchApiV1CryptoWatchlistPostParams}, TContext> => {
+
+const mutationKey = ['createWatchApiV1CryptoWatchlistPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createWatchApiV1CryptoWatchlistPost>>, {data: WatchCreate;params?: CreateWatchApiV1CryptoWatchlistPostParams}> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  createWatchApiV1CryptoWatchlistPost(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateWatchApiV1CryptoWatchlistPostMutationResult = NonNullable<Awaited<ReturnType<typeof createWatchApiV1CryptoWatchlistPost>>>
+    export type CreateWatchApiV1CryptoWatchlistPostMutationBody = WatchCreate
+    export type CreateWatchApiV1CryptoWatchlistPostMutationError = ErrorResponse
+
+    /**
+ * @summary Monitor a wallet
+ */
+export const useCreateWatchApiV1CryptoWatchlistPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWatchApiV1CryptoWatchlistPost>>, TError,{data: WatchCreate;params?: CreateWatchApiV1CryptoWatchlistPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createWatchApiV1CryptoWatchlistPost>>,
+        TError,
+        {data: WatchCreate;params?: CreateWatchApiV1CryptoWatchlistPostParams},
+        TContext
+      > => {
+      return useMutation(getCreateWatchApiV1CryptoWatchlistPostMutationOptions(options), queryClient);
+    }
+
+export type updateWatchApiV1CryptoWatchlistWatchIdPatchResponse200 = {
+  data: WatchRead
+  status: 200
+}
+
+export type updateWatchApiV1CryptoWatchlistWatchIdPatchResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type updateWatchApiV1CryptoWatchlistWatchIdPatchResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type updateWatchApiV1CryptoWatchlistWatchIdPatchResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type updateWatchApiV1CryptoWatchlistWatchIdPatchResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type updateWatchApiV1CryptoWatchlistWatchIdPatchResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type updateWatchApiV1CryptoWatchlistWatchIdPatchResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type updateWatchApiV1CryptoWatchlistWatchIdPatchResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type updateWatchApiV1CryptoWatchlistWatchIdPatchResponseSuccess = (updateWatchApiV1CryptoWatchlistWatchIdPatchResponse200) & {
+  headers: Headers;
+};
+export type updateWatchApiV1CryptoWatchlistWatchIdPatchResponseError = (updateWatchApiV1CryptoWatchlistWatchIdPatchResponse400 | updateWatchApiV1CryptoWatchlistWatchIdPatchResponse401 | updateWatchApiV1CryptoWatchlistWatchIdPatchResponse403 | updateWatchApiV1CryptoWatchlistWatchIdPatchResponse404 | updateWatchApiV1CryptoWatchlistWatchIdPatchResponse409 | updateWatchApiV1CryptoWatchlistWatchIdPatchResponse422 | updateWatchApiV1CryptoWatchlistWatchIdPatchResponse429) & {
+  headers: Headers;
+};
+
+export type updateWatchApiV1CryptoWatchlistWatchIdPatchResponse = (updateWatchApiV1CryptoWatchlistWatchIdPatchResponseSuccess | updateWatchApiV1CryptoWatchlistWatchIdPatchResponseError)
+
+export const getUpdateWatchApiV1CryptoWatchlistWatchIdPatchUrl = (watchId: string,
+    params?: UpdateWatchApiV1CryptoWatchlistWatchIdPatchParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/watchlist/${watchId}?${stringifiedParams}` : `/api/v1/crypto/watchlist/${watchId}`
+}
+
+/**
+ * @summary Pause, resume or change a monitored wallet
+ */
+export const updateWatchApiV1CryptoWatchlistWatchIdPatch = async (watchId: string,
+    watchUpdate: WatchUpdate,
+    params?: UpdateWatchApiV1CryptoWatchlistWatchIdPatchParams, options?: Parameters<typeof customInstance>[1]): Promise<updateWatchApiV1CryptoWatchlistWatchIdPatchResponse> => {
+
+  return customInstance<updateWatchApiV1CryptoWatchlistWatchIdPatchResponse>(getUpdateWatchApiV1CryptoWatchlistWatchIdPatchUrl(watchId,params),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(watchUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateWatchApiV1CryptoWatchlistWatchIdPatchMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateWatchApiV1CryptoWatchlistWatchIdPatch>>, TError,{watchId: string;data: WatchUpdate;params?: UpdateWatchApiV1CryptoWatchlistWatchIdPatchParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateWatchApiV1CryptoWatchlistWatchIdPatch>>, TError,{watchId: string;data: WatchUpdate;params?: UpdateWatchApiV1CryptoWatchlistWatchIdPatchParams}, TContext> => {
+
+const mutationKey = ['updateWatchApiV1CryptoWatchlistWatchIdPatch'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateWatchApiV1CryptoWatchlistWatchIdPatch>>, {watchId: string;data: WatchUpdate;params?: UpdateWatchApiV1CryptoWatchlistWatchIdPatchParams}> = (props) => {
+          const {watchId,data,params} = props ?? {};
+
+          return  updateWatchApiV1CryptoWatchlistWatchIdPatch(watchId,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateWatchApiV1CryptoWatchlistWatchIdPatchMutationResult = NonNullable<Awaited<ReturnType<typeof updateWatchApiV1CryptoWatchlistWatchIdPatch>>>
+    export type UpdateWatchApiV1CryptoWatchlistWatchIdPatchMutationBody = WatchUpdate
+    export type UpdateWatchApiV1CryptoWatchlistWatchIdPatchMutationError = ErrorResponse
+
+    /**
+ * @summary Pause, resume or change a monitored wallet
+ */
+export const useUpdateWatchApiV1CryptoWatchlistWatchIdPatch = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateWatchApiV1CryptoWatchlistWatchIdPatch>>, TError,{watchId: string;data: WatchUpdate;params?: UpdateWatchApiV1CryptoWatchlistWatchIdPatchParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateWatchApiV1CryptoWatchlistWatchIdPatch>>,
+        TError,
+        {watchId: string;data: WatchUpdate;params?: UpdateWatchApiV1CryptoWatchlistWatchIdPatchParams},
+        TContext
+      > => {
+      return useMutation(getUpdateWatchApiV1CryptoWatchlistWatchIdPatchMutationOptions(options), queryClient);
+    }
+
+export type deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponseSuccess = (deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse204) & {
+  headers: Headers;
+};
+export type deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponseError = (deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse400 | deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse401 | deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse403 | deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse404 | deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse409 | deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse422 | deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse429) & {
+  headers: Headers;
+};
+
+export type deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse = (deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponseSuccess | deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponseError)
+
+export const getDeleteWatchApiV1CryptoWatchlistWatchIdDeleteUrl = (watchId: string,
+    params?: DeleteWatchApiV1CryptoWatchlistWatchIdDeleteParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/watchlist/${watchId}?${stringifiedParams}` : `/api/v1/crypto/watchlist/${watchId}`
+}
+
+/**
+ * @summary Stop monitoring a wallet
+ */
+export const deleteWatchApiV1CryptoWatchlistWatchIdDelete = async (watchId: string,
+    params?: DeleteWatchApiV1CryptoWatchlistWatchIdDeleteParams, options?: Parameters<typeof customInstance>[1]): Promise<deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse> => {
+
+  return customInstance<deleteWatchApiV1CryptoWatchlistWatchIdDeleteResponse>(getDeleteWatchApiV1CryptoWatchlistWatchIdDeleteUrl(watchId,params),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteWatchApiV1CryptoWatchlistWatchIdDeleteMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteWatchApiV1CryptoWatchlistWatchIdDelete>>, TError,{watchId: string;params?: DeleteWatchApiV1CryptoWatchlistWatchIdDeleteParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteWatchApiV1CryptoWatchlistWatchIdDelete>>, TError,{watchId: string;params?: DeleteWatchApiV1CryptoWatchlistWatchIdDeleteParams}, TContext> => {
+
+const mutationKey = ['deleteWatchApiV1CryptoWatchlistWatchIdDelete'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteWatchApiV1CryptoWatchlistWatchIdDelete>>, {watchId: string;params?: DeleteWatchApiV1CryptoWatchlistWatchIdDeleteParams}> = (props) => {
+          const {watchId,params} = props ?? {};
+
+          return  deleteWatchApiV1CryptoWatchlistWatchIdDelete(watchId,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteWatchApiV1CryptoWatchlistWatchIdDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof deleteWatchApiV1CryptoWatchlistWatchIdDelete>>>
+
+    export type DeleteWatchApiV1CryptoWatchlistWatchIdDeleteMutationError = ErrorResponse
+
+    /**
+ * @summary Stop monitoring a wallet
+ */
+export const useDeleteWatchApiV1CryptoWatchlistWatchIdDelete = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteWatchApiV1CryptoWatchlistWatchIdDelete>>, TError,{watchId: string;params?: DeleteWatchApiV1CryptoWatchlistWatchIdDeleteParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteWatchApiV1CryptoWatchlistWatchIdDelete>>,
+        TError,
+        {watchId: string;params?: DeleteWatchApiV1CryptoWatchlistWatchIdDeleteParams},
+        TContext
+      > => {
+      return useMutation(getDeleteWatchApiV1CryptoWatchlistWatchIdDeleteMutationOptions(options), queryClient);
+    }
+
+export type checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse200 = {
+  data: WatchCheckResult
+  status: 200
+}
+
+export type checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponseSuccess = (checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse200) & {
+  headers: Headers;
+};
+export type checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponseError = (checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse400 | checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse401 | checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse403 | checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse404 | checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse409 | checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse422 | checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse429) & {
+  headers: Headers;
+};
+
+export type checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse = (checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponseSuccess | checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponseError)
+
+export const getCheckWatchApiV1CryptoWatchlistWatchIdCheckPostUrl = (watchId: string,
+    params?: CheckWatchApiV1CryptoWatchlistWatchIdCheckPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/watchlist/${watchId}/check?${stringifiedParams}` : `/api/v1/crypto/watchlist/${watchId}/check`
+}
+
+/**
+ * @summary Re-screen a monitored wallet now
+ */
+export const checkWatchApiV1CryptoWatchlistWatchIdCheckPost = async (watchId: string,
+    params?: CheckWatchApiV1CryptoWatchlistWatchIdCheckPostParams, options?: Parameters<typeof customInstance>[1]): Promise<checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse> => {
+
+  return customInstance<checkWatchApiV1CryptoWatchlistWatchIdCheckPostResponse>(getCheckWatchApiV1CryptoWatchlistWatchIdCheckPostUrl(watchId,params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCheckWatchApiV1CryptoWatchlistWatchIdCheckPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkWatchApiV1CryptoWatchlistWatchIdCheckPost>>, TError,{watchId: string;params?: CheckWatchApiV1CryptoWatchlistWatchIdCheckPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkWatchApiV1CryptoWatchlistWatchIdCheckPost>>, TError,{watchId: string;params?: CheckWatchApiV1CryptoWatchlistWatchIdCheckPostParams}, TContext> => {
+
+const mutationKey = ['checkWatchApiV1CryptoWatchlistWatchIdCheckPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkWatchApiV1CryptoWatchlistWatchIdCheckPost>>, {watchId: string;params?: CheckWatchApiV1CryptoWatchlistWatchIdCheckPostParams}> = (props) => {
+          const {watchId,params} = props ?? {};
+
+          return  checkWatchApiV1CryptoWatchlistWatchIdCheckPost(watchId,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckWatchApiV1CryptoWatchlistWatchIdCheckPostMutationResult = NonNullable<Awaited<ReturnType<typeof checkWatchApiV1CryptoWatchlistWatchIdCheckPost>>>
+
+    export type CheckWatchApiV1CryptoWatchlistWatchIdCheckPostMutationError = ErrorResponse
+
+    /**
+ * @summary Re-screen a monitored wallet now
+ */
+export const useCheckWatchApiV1CryptoWatchlistWatchIdCheckPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkWatchApiV1CryptoWatchlistWatchIdCheckPost>>, TError,{watchId: string;params?: CheckWatchApiV1CryptoWatchlistWatchIdCheckPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof checkWatchApiV1CryptoWatchlistWatchIdCheckPost>>,
+        TError,
+        {watchId: string;params?: CheckWatchApiV1CryptoWatchlistWatchIdCheckPostParams},
+        TContext
+      > => {
+      return useMutation(getCheckWatchApiV1CryptoWatchlistWatchIdCheckPostMutationOptions(options), queryClient);
+    }
+
+export type listServiceAddressesApiV1CryptoServiceAddressesGetResponse200 = {
+  data: ServiceAddressRead[]
+  status: 200
+}
+
+export type listServiceAddressesApiV1CryptoServiceAddressesGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listServiceAddressesApiV1CryptoServiceAddressesGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listServiceAddressesApiV1CryptoServiceAddressesGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listServiceAddressesApiV1CryptoServiceAddressesGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listServiceAddressesApiV1CryptoServiceAddressesGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listServiceAddressesApiV1CryptoServiceAddressesGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listServiceAddressesApiV1CryptoServiceAddressesGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listServiceAddressesApiV1CryptoServiceAddressesGetResponseSuccess = (listServiceAddressesApiV1CryptoServiceAddressesGetResponse200) & {
+  headers: Headers;
+};
+export type listServiceAddressesApiV1CryptoServiceAddressesGetResponseError = (listServiceAddressesApiV1CryptoServiceAddressesGetResponse400 | listServiceAddressesApiV1CryptoServiceAddressesGetResponse401 | listServiceAddressesApiV1CryptoServiceAddressesGetResponse403 | listServiceAddressesApiV1CryptoServiceAddressesGetResponse404 | listServiceAddressesApiV1CryptoServiceAddressesGetResponse409 | listServiceAddressesApiV1CryptoServiceAddressesGetResponse422 | listServiceAddressesApiV1CryptoServiceAddressesGetResponse429) & {
+  headers: Headers;
+};
+
+export type listServiceAddressesApiV1CryptoServiceAddressesGetResponse = (listServiceAddressesApiV1CryptoServiceAddressesGetResponseSuccess | listServiceAddressesApiV1CryptoServiceAddressesGetResponseError)
+
+export const getListServiceAddressesApiV1CryptoServiceAddressesGetUrl = (params?: ListServiceAddressesApiV1CryptoServiceAddressesGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/service-addresses?${stringifiedParams}` : `/api/v1/crypto/service-addresses`
+}
+
+/**
+ * @summary Addresses your organisation operates
+ */
+export const listServiceAddressesApiV1CryptoServiceAddressesGet = async (params?: ListServiceAddressesApiV1CryptoServiceAddressesGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listServiceAddressesApiV1CryptoServiceAddressesGetResponse> => {
+
+  return customInstance<listServiceAddressesApiV1CryptoServiceAddressesGetResponse>(getListServiceAddressesApiV1CryptoServiceAddressesGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListServiceAddressesApiV1CryptoServiceAddressesGetQueryKey = (params?: ListServiceAddressesApiV1CryptoServiceAddressesGetParams,) => {
+    return [
+    `/api/v1/crypto/service-addresses`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListServiceAddressesApiV1CryptoServiceAddressesGetQueryOptions = <TData = Awaited<ReturnType<typeof listServiceAddressesApiV1CryptoServiceAddressesGet>>, TError = ErrorResponse>(params?: ListServiceAddressesApiV1CryptoServiceAddressesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listServiceAddressesApiV1CryptoServiceAddressesGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListServiceAddressesApiV1CryptoServiceAddressesGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listServiceAddressesApiV1CryptoServiceAddressesGet>>> = ({ signal }) => listServiceAddressesApiV1CryptoServiceAddressesGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listServiceAddressesApiV1CryptoServiceAddressesGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListServiceAddressesApiV1CryptoServiceAddressesGetQueryResult = NonNullable<Awaited<ReturnType<typeof listServiceAddressesApiV1CryptoServiceAddressesGet>>>
+export type ListServiceAddressesApiV1CryptoServiceAddressesGetQueryError = ErrorResponse
+
+
+export function useListServiceAddressesApiV1CryptoServiceAddressesGet<TData = Awaited<ReturnType<typeof listServiceAddressesApiV1CryptoServiceAddressesGet>>, TError = ErrorResponse>(
+ params: undefined |  ListServiceAddressesApiV1CryptoServiceAddressesGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listServiceAddressesApiV1CryptoServiceAddressesGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listServiceAddressesApiV1CryptoServiceAddressesGet>>,
+          TError,
+          Awaited<ReturnType<typeof listServiceAddressesApiV1CryptoServiceAddressesGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListServiceAddressesApiV1CryptoServiceAddressesGet<TData = Awaited<ReturnType<typeof listServiceAddressesApiV1CryptoServiceAddressesGet>>, TError = ErrorResponse>(
+ params?: ListServiceAddressesApiV1CryptoServiceAddressesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listServiceAddressesApiV1CryptoServiceAddressesGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listServiceAddressesApiV1CryptoServiceAddressesGet>>,
+          TError,
+          Awaited<ReturnType<typeof listServiceAddressesApiV1CryptoServiceAddressesGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListServiceAddressesApiV1CryptoServiceAddressesGet<TData = Awaited<ReturnType<typeof listServiceAddressesApiV1CryptoServiceAddressesGet>>, TError = ErrorResponse>(
+ params?: ListServiceAddressesApiV1CryptoServiceAddressesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listServiceAddressesApiV1CryptoServiceAddressesGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Addresses your organisation operates
+ */
+
+export function useListServiceAddressesApiV1CryptoServiceAddressesGet<TData = Awaited<ReturnType<typeof listServiceAddressesApiV1CryptoServiceAddressesGet>>, TError = ErrorResponse>(
+ params?: ListServiceAddressesApiV1CryptoServiceAddressesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listServiceAddressesApiV1CryptoServiceAddressesGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListServiceAddressesApiV1CryptoServiceAddressesGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type declareServiceAddressApiV1CryptoServiceAddressesPostResponse201 = {
+  data: ServiceAddressRead
+  status: 201
+}
+
+export type declareServiceAddressApiV1CryptoServiceAddressesPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type declareServiceAddressApiV1CryptoServiceAddressesPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type declareServiceAddressApiV1CryptoServiceAddressesPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type declareServiceAddressApiV1CryptoServiceAddressesPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type declareServiceAddressApiV1CryptoServiceAddressesPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type declareServiceAddressApiV1CryptoServiceAddressesPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type declareServiceAddressApiV1CryptoServiceAddressesPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type declareServiceAddressApiV1CryptoServiceAddressesPostResponseSuccess = (declareServiceAddressApiV1CryptoServiceAddressesPostResponse201) & {
+  headers: Headers;
+};
+export type declareServiceAddressApiV1CryptoServiceAddressesPostResponseError = (declareServiceAddressApiV1CryptoServiceAddressesPostResponse400 | declareServiceAddressApiV1CryptoServiceAddressesPostResponse401 | declareServiceAddressApiV1CryptoServiceAddressesPostResponse403 | declareServiceAddressApiV1CryptoServiceAddressesPostResponse404 | declareServiceAddressApiV1CryptoServiceAddressesPostResponse409 | declareServiceAddressApiV1CryptoServiceAddressesPostResponse422 | declareServiceAddressApiV1CryptoServiceAddressesPostResponse429) & {
+  headers: Headers;
+};
+
+export type declareServiceAddressApiV1CryptoServiceAddressesPostResponse = (declareServiceAddressApiV1CryptoServiceAddressesPostResponseSuccess | declareServiceAddressApiV1CryptoServiceAddressesPostResponseError)
+
+export const getDeclareServiceAddressApiV1CryptoServiceAddressesPostUrl = (params?: DeclareServiceAddressApiV1CryptoServiceAddressesPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/service-addresses?${stringifiedParams}` : `/api/v1/crypto/service-addresses`
+}
+
+/**
+ * Other member institutions can send freeze requests for it once platform staff verify it.
+ * @summary Declare an address you operate
+ */
+export const declareServiceAddressApiV1CryptoServiceAddressesPost = async (serviceAddressCreate: ServiceAddressCreate,
+    params?: DeclareServiceAddressApiV1CryptoServiceAddressesPostParams, options?: Parameters<typeof customInstance>[1]): Promise<declareServiceAddressApiV1CryptoServiceAddressesPostResponse> => {
+
+  return customInstance<declareServiceAddressApiV1CryptoServiceAddressesPostResponse>(getDeclareServiceAddressApiV1CryptoServiceAddressesPostUrl(params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(serviceAddressCreate)
+  }
+);}
+
+
+
+
+
+export const getDeclareServiceAddressApiV1CryptoServiceAddressesPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof declareServiceAddressApiV1CryptoServiceAddressesPost>>, TError,{data: ServiceAddressCreate;params?: DeclareServiceAddressApiV1CryptoServiceAddressesPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof declareServiceAddressApiV1CryptoServiceAddressesPost>>, TError,{data: ServiceAddressCreate;params?: DeclareServiceAddressApiV1CryptoServiceAddressesPostParams}, TContext> => {
+
+const mutationKey = ['declareServiceAddressApiV1CryptoServiceAddressesPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof declareServiceAddressApiV1CryptoServiceAddressesPost>>, {data: ServiceAddressCreate;params?: DeclareServiceAddressApiV1CryptoServiceAddressesPostParams}> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  declareServiceAddressApiV1CryptoServiceAddressesPost(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeclareServiceAddressApiV1CryptoServiceAddressesPostMutationResult = NonNullable<Awaited<ReturnType<typeof declareServiceAddressApiV1CryptoServiceAddressesPost>>>
+    export type DeclareServiceAddressApiV1CryptoServiceAddressesPostMutationBody = ServiceAddressCreate
+    export type DeclareServiceAddressApiV1CryptoServiceAddressesPostMutationError = ErrorResponse
+
+    /**
+ * @summary Declare an address you operate
+ */
+export const useDeclareServiceAddressApiV1CryptoServiceAddressesPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof declareServiceAddressApiV1CryptoServiceAddressesPost>>, TError,{data: ServiceAddressCreate;params?: DeclareServiceAddressApiV1CryptoServiceAddressesPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof declareServiceAddressApiV1CryptoServiceAddressesPost>>,
+        TError,
+        {data: ServiceAddressCreate;params?: DeclareServiceAddressApiV1CryptoServiceAddressesPostParams},
+        TContext
+      > => {
+      return useMutation(getDeclareServiceAddressApiV1CryptoServiceAddressesPostMutationOptions(options), queryClient);
+    }
+
+export type removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponseSuccess = (removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse204) & {
+  headers: Headers;
+};
+export type removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponseError = (removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse400 | removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse401 | removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse403 | removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse404 | removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse409 | removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse422 | removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse429) & {
+  headers: Headers;
+};
+
+export type removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse = (removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponseSuccess | removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponseError)
+
+export const getRemoveServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteUrl = (addressId: string,
+    params?: RemoveServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/service-addresses/${addressId}?${stringifiedParams}` : `/api/v1/crypto/service-addresses/${addressId}`
+}
+
+/**
+ * @summary Withdraw a declaration
+ */
+export const removeServiceAddressApiV1CryptoServiceAddressesAddressIdDelete = async (addressId: string,
+    params?: RemoveServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteParams, options?: Parameters<typeof customInstance>[1]): Promise<removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse> => {
+
+  return customInstance<removeServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteResponse>(getRemoveServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteUrl(addressId,params),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeServiceAddressApiV1CryptoServiceAddressesAddressIdDelete>>, TError,{addressId: string;params?: RemoveServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeServiceAddressApiV1CryptoServiceAddressesAddressIdDelete>>, TError,{addressId: string;params?: RemoveServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteParams}, TContext> => {
+
+const mutationKey = ['removeServiceAddressApiV1CryptoServiceAddressesAddressIdDelete'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeServiceAddressApiV1CryptoServiceAddressesAddressIdDelete>>, {addressId: string;params?: RemoveServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteParams}> = (props) => {
+          const {addressId,params} = props ?? {};
+
+          return  removeServiceAddressApiV1CryptoServiceAddressesAddressIdDelete(addressId,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof removeServiceAddressApiV1CryptoServiceAddressesAddressIdDelete>>>
+
+    export type RemoveServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteMutationError = ErrorResponse
+
+    /**
+ * @summary Withdraw a declaration
+ */
+export const useRemoveServiceAddressApiV1CryptoServiceAddressesAddressIdDelete = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeServiceAddressApiV1CryptoServiceAddressesAddressIdDelete>>, TError,{addressId: string;params?: RemoveServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeServiceAddressApiV1CryptoServiceAddressesAddressIdDelete>>,
+        TError,
+        {addressId: string;params?: RemoveServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteParams},
+        TContext
+      > => {
+      return useMutation(getRemoveServiceAddressApiV1CryptoServiceAddressesAddressIdDeleteMutationOptions(options), queryClient);
+    }
+
+export type listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse200 = {
+  data: FreezeRequestRead[]
+  status: 200
+}
+
+export type listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listFreezeRequestsApiV1CryptoFreezeRequestsGetResponseSuccess = (listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse200) & {
+  headers: Headers;
+};
+export type listFreezeRequestsApiV1CryptoFreezeRequestsGetResponseError = (listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse400 | listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse401 | listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse403 | listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse404 | listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse409 | listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse422 | listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse429) & {
+  headers: Headers;
+};
+
+export type listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse = (listFreezeRequestsApiV1CryptoFreezeRequestsGetResponseSuccess | listFreezeRequestsApiV1CryptoFreezeRequestsGetResponseError)
+
+export const getListFreezeRequestsApiV1CryptoFreezeRequestsGetUrl = (params?: ListFreezeRequestsApiV1CryptoFreezeRequestsGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/freeze-requests?${stringifiedParams}` : `/api/v1/crypto/freeze-requests`
+}
+
+/**
+ * @summary Freeze and preservation requests
+ */
+export const listFreezeRequestsApiV1CryptoFreezeRequestsGet = async (params?: ListFreezeRequestsApiV1CryptoFreezeRequestsGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse> => {
+
+  return customInstance<listFreezeRequestsApiV1CryptoFreezeRequestsGetResponse>(getListFreezeRequestsApiV1CryptoFreezeRequestsGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListFreezeRequestsApiV1CryptoFreezeRequestsGetQueryKey = (params?: ListFreezeRequestsApiV1CryptoFreezeRequestsGetParams,) => {
+    return [
+    `/api/v1/crypto/freeze-requests`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListFreezeRequestsApiV1CryptoFreezeRequestsGetQueryOptions = <TData = Awaited<ReturnType<typeof listFreezeRequestsApiV1CryptoFreezeRequestsGet>>, TError = ErrorResponse>(params?: ListFreezeRequestsApiV1CryptoFreezeRequestsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFreezeRequestsApiV1CryptoFreezeRequestsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListFreezeRequestsApiV1CryptoFreezeRequestsGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listFreezeRequestsApiV1CryptoFreezeRequestsGet>>> = ({ signal }) => listFreezeRequestsApiV1CryptoFreezeRequestsGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listFreezeRequestsApiV1CryptoFreezeRequestsGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListFreezeRequestsApiV1CryptoFreezeRequestsGetQueryResult = NonNullable<Awaited<ReturnType<typeof listFreezeRequestsApiV1CryptoFreezeRequestsGet>>>
+export type ListFreezeRequestsApiV1CryptoFreezeRequestsGetQueryError = ErrorResponse
+
+
+export function useListFreezeRequestsApiV1CryptoFreezeRequestsGet<TData = Awaited<ReturnType<typeof listFreezeRequestsApiV1CryptoFreezeRequestsGet>>, TError = ErrorResponse>(
+ params: undefined |  ListFreezeRequestsApiV1CryptoFreezeRequestsGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFreezeRequestsApiV1CryptoFreezeRequestsGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listFreezeRequestsApiV1CryptoFreezeRequestsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listFreezeRequestsApiV1CryptoFreezeRequestsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListFreezeRequestsApiV1CryptoFreezeRequestsGet<TData = Awaited<ReturnType<typeof listFreezeRequestsApiV1CryptoFreezeRequestsGet>>, TError = ErrorResponse>(
+ params?: ListFreezeRequestsApiV1CryptoFreezeRequestsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFreezeRequestsApiV1CryptoFreezeRequestsGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listFreezeRequestsApiV1CryptoFreezeRequestsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listFreezeRequestsApiV1CryptoFreezeRequestsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListFreezeRequestsApiV1CryptoFreezeRequestsGet<TData = Awaited<ReturnType<typeof listFreezeRequestsApiV1CryptoFreezeRequestsGet>>, TError = ErrorResponse>(
+ params?: ListFreezeRequestsApiV1CryptoFreezeRequestsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFreezeRequestsApiV1CryptoFreezeRequestsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Freeze and preservation requests
+ */
+
+export function useListFreezeRequestsApiV1CryptoFreezeRequestsGet<TData = Awaited<ReturnType<typeof listFreezeRequestsApiV1CryptoFreezeRequestsGet>>, TError = ErrorResponse>(
+ params?: ListFreezeRequestsApiV1CryptoFreezeRequestsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listFreezeRequestsApiV1CryptoFreezeRequestsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListFreezeRequestsApiV1CryptoFreezeRequestsGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createFreezeRequestApiV1CryptoFreezeRequestsPostResponse201 = {
+  data: FreezeRequestRead
+  status: 201
+}
+
+export type createFreezeRequestApiV1CryptoFreezeRequestsPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type createFreezeRequestApiV1CryptoFreezeRequestsPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type createFreezeRequestApiV1CryptoFreezeRequestsPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type createFreezeRequestApiV1CryptoFreezeRequestsPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type createFreezeRequestApiV1CryptoFreezeRequestsPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type createFreezeRequestApiV1CryptoFreezeRequestsPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type createFreezeRequestApiV1CryptoFreezeRequestsPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type createFreezeRequestApiV1CryptoFreezeRequestsPostResponseSuccess = (createFreezeRequestApiV1CryptoFreezeRequestsPostResponse201) & {
+  headers: Headers;
+};
+export type createFreezeRequestApiV1CryptoFreezeRequestsPostResponseError = (createFreezeRequestApiV1CryptoFreezeRequestsPostResponse400 | createFreezeRequestApiV1CryptoFreezeRequestsPostResponse401 | createFreezeRequestApiV1CryptoFreezeRequestsPostResponse403 | createFreezeRequestApiV1CryptoFreezeRequestsPostResponse404 | createFreezeRequestApiV1CryptoFreezeRequestsPostResponse409 | createFreezeRequestApiV1CryptoFreezeRequestsPostResponse422 | createFreezeRequestApiV1CryptoFreezeRequestsPostResponse429) & {
+  headers: Headers;
+};
+
+export type createFreezeRequestApiV1CryptoFreezeRequestsPostResponse = (createFreezeRequestApiV1CryptoFreezeRequestsPostResponseSuccess | createFreezeRequestApiV1CryptoFreezeRequestsPostResponseError)
+
+export const getCreateFreezeRequestApiV1CryptoFreezeRequestsPostUrl = (params?: CreateFreezeRequestApiV1CryptoFreezeRequestsPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/freeze-requests?${stringifiedParams}` : `/api/v1/crypto/freeze-requests`
+}
+
+/**
+ * @summary Ask a member institution to freeze or preserve funds
+ */
+export const createFreezeRequestApiV1CryptoFreezeRequestsPost = async (freezeRequestCreate: FreezeRequestCreate,
+    params?: CreateFreezeRequestApiV1CryptoFreezeRequestsPostParams, options?: Parameters<typeof customInstance>[1]): Promise<createFreezeRequestApiV1CryptoFreezeRequestsPostResponse> => {
+
+  return customInstance<createFreezeRequestApiV1CryptoFreezeRequestsPostResponse>(getCreateFreezeRequestApiV1CryptoFreezeRequestsPostUrl(params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(freezeRequestCreate)
+  }
+);}
+
+
+
+
+
+export const getCreateFreezeRequestApiV1CryptoFreezeRequestsPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFreezeRequestApiV1CryptoFreezeRequestsPost>>, TError,{data: FreezeRequestCreate;params?: CreateFreezeRequestApiV1CryptoFreezeRequestsPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createFreezeRequestApiV1CryptoFreezeRequestsPost>>, TError,{data: FreezeRequestCreate;params?: CreateFreezeRequestApiV1CryptoFreezeRequestsPostParams}, TContext> => {
+
+const mutationKey = ['createFreezeRequestApiV1CryptoFreezeRequestsPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createFreezeRequestApiV1CryptoFreezeRequestsPost>>, {data: FreezeRequestCreate;params?: CreateFreezeRequestApiV1CryptoFreezeRequestsPostParams}> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  createFreezeRequestApiV1CryptoFreezeRequestsPost(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateFreezeRequestApiV1CryptoFreezeRequestsPostMutationResult = NonNullable<Awaited<ReturnType<typeof createFreezeRequestApiV1CryptoFreezeRequestsPost>>>
+    export type CreateFreezeRequestApiV1CryptoFreezeRequestsPostMutationBody = FreezeRequestCreate
+    export type CreateFreezeRequestApiV1CryptoFreezeRequestsPostMutationError = ErrorResponse
+
+    /**
+ * @summary Ask a member institution to freeze or preserve funds
+ */
+export const useCreateFreezeRequestApiV1CryptoFreezeRequestsPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFreezeRequestApiV1CryptoFreezeRequestsPost>>, TError,{data: FreezeRequestCreate;params?: CreateFreezeRequestApiV1CryptoFreezeRequestsPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createFreezeRequestApiV1CryptoFreezeRequestsPost>>,
+        TError,
+        {data: FreezeRequestCreate;params?: CreateFreezeRequestApiV1CryptoFreezeRequestsPostParams},
+        TContext
+      > => {
+      return useMutation(getCreateFreezeRequestApiV1CryptoFreezeRequestsPostMutationOptions(options), queryClient);
+    }
+
+export type respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse200 = {
+  data: FreezeRequestRead
+  status: 200
+}
+
+export type respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponseSuccess = (respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse200) & {
+  headers: Headers;
+};
+export type respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponseError = (respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse400 | respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse401 | respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse403 | respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse404 | respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse409 | respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse422 | respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse429) & {
+  headers: Headers;
+};
+
+export type respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse = (respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponseSuccess | respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponseError)
+
+export const getRespondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostUrl = (requestId: string,
+    params?: RespondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/freeze-requests/${requestId}/respond?${stringifiedParams}` : `/api/v1/crypto/freeze-requests/${requestId}/respond`
+}
+
+/**
+ * @summary Respond to a request
+ */
+export const respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPost = async (requestId: string,
+    freezeRequestRespond: FreezeRequestRespond,
+    params?: RespondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostParams, options?: Parameters<typeof customInstance>[1]): Promise<respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse> => {
+
+  return customInstance<respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostResponse>(getRespondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostUrl(requestId,params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(freezeRequestRespond)
+  }
+);}
+
+
+
+
+
+export const getRespondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPost>>, TError,{requestId: string;data: FreezeRequestRespond;params?: RespondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPost>>, TError,{requestId: string;data: FreezeRequestRespond;params?: RespondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostParams}, TContext> => {
+
+const mutationKey = ['respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPost>>, {requestId: string;data: FreezeRequestRespond;params?: RespondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostParams}> = (props) => {
+          const {requestId,data,params} = props ?? {};
+
+          return  respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPost(requestId,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RespondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostMutationResult = NonNullable<Awaited<ReturnType<typeof respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPost>>>
+    export type RespondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostMutationBody = FreezeRequestRespond
+    export type RespondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostMutationError = ErrorResponse
+
+    /**
+ * @summary Respond to a request
+ */
+export const useRespondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPost>>, TError,{requestId: string;data: FreezeRequestRespond;params?: RespondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof respondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPost>>,
+        TError,
+        {requestId: string;data: FreezeRequestRespond;params?: RespondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostParams},
+        TContext
+      > => {
+      return useMutation(getRespondFreezeRequestApiV1CryptoFreezeRequestsRequestIdRespondPostMutationOptions(options), queryClient);
+    }
+
+export type listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse200 = {
+  data: CrossChainLinkRead[]
+  status: 200
+}
+
+export type listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listCrossChainLinksApiV1CryptoCrossChainLinksGetResponseSuccess = (listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse200) & {
+  headers: Headers;
+};
+export type listCrossChainLinksApiV1CryptoCrossChainLinksGetResponseError = (listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse400 | listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse401 | listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse403 | listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse404 | listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse409 | listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse422 | listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse429) & {
+  headers: Headers;
+};
+
+export type listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse = (listCrossChainLinksApiV1CryptoCrossChainLinksGetResponseSuccess | listCrossChainLinksApiV1CryptoCrossChainLinksGetResponseError)
+
+export const getListCrossChainLinksApiV1CryptoCrossChainLinksGetUrl = (params?: ListCrossChainLinksApiV1CryptoCrossChainLinksGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/cross-chain-links?${stringifiedParams}` : `/api/v1/crypto/cross-chain-links`
+}
+
+/**
+ * @summary Recorded cross-chain hops
+ */
+export const listCrossChainLinksApiV1CryptoCrossChainLinksGet = async (params?: ListCrossChainLinksApiV1CryptoCrossChainLinksGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse> => {
+
+  return customInstance<listCrossChainLinksApiV1CryptoCrossChainLinksGetResponse>(getListCrossChainLinksApiV1CryptoCrossChainLinksGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCrossChainLinksApiV1CryptoCrossChainLinksGetQueryKey = (params?: ListCrossChainLinksApiV1CryptoCrossChainLinksGetParams,) => {
+    return [
+    `/api/v1/crypto/cross-chain-links`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCrossChainLinksApiV1CryptoCrossChainLinksGetQueryOptions = <TData = Awaited<ReturnType<typeof listCrossChainLinksApiV1CryptoCrossChainLinksGet>>, TError = ErrorResponse>(params?: ListCrossChainLinksApiV1CryptoCrossChainLinksGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCrossChainLinksApiV1CryptoCrossChainLinksGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCrossChainLinksApiV1CryptoCrossChainLinksGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCrossChainLinksApiV1CryptoCrossChainLinksGet>>> = ({ signal }) => listCrossChainLinksApiV1CryptoCrossChainLinksGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCrossChainLinksApiV1CryptoCrossChainLinksGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListCrossChainLinksApiV1CryptoCrossChainLinksGetQueryResult = NonNullable<Awaited<ReturnType<typeof listCrossChainLinksApiV1CryptoCrossChainLinksGet>>>
+export type ListCrossChainLinksApiV1CryptoCrossChainLinksGetQueryError = ErrorResponse
+
+
+export function useListCrossChainLinksApiV1CryptoCrossChainLinksGet<TData = Awaited<ReturnType<typeof listCrossChainLinksApiV1CryptoCrossChainLinksGet>>, TError = ErrorResponse>(
+ params: undefined |  ListCrossChainLinksApiV1CryptoCrossChainLinksGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCrossChainLinksApiV1CryptoCrossChainLinksGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCrossChainLinksApiV1CryptoCrossChainLinksGet>>,
+          TError,
+          Awaited<ReturnType<typeof listCrossChainLinksApiV1CryptoCrossChainLinksGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCrossChainLinksApiV1CryptoCrossChainLinksGet<TData = Awaited<ReturnType<typeof listCrossChainLinksApiV1CryptoCrossChainLinksGet>>, TError = ErrorResponse>(
+ params?: ListCrossChainLinksApiV1CryptoCrossChainLinksGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCrossChainLinksApiV1CryptoCrossChainLinksGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCrossChainLinksApiV1CryptoCrossChainLinksGet>>,
+          TError,
+          Awaited<ReturnType<typeof listCrossChainLinksApiV1CryptoCrossChainLinksGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCrossChainLinksApiV1CryptoCrossChainLinksGet<TData = Awaited<ReturnType<typeof listCrossChainLinksApiV1CryptoCrossChainLinksGet>>, TError = ErrorResponse>(
+ params?: ListCrossChainLinksApiV1CryptoCrossChainLinksGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCrossChainLinksApiV1CryptoCrossChainLinksGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Recorded cross-chain hops
+ */
+
+export function useListCrossChainLinksApiV1CryptoCrossChainLinksGet<TData = Awaited<ReturnType<typeof listCrossChainLinksApiV1CryptoCrossChainLinksGet>>, TError = ErrorResponse>(
+ params?: ListCrossChainLinksApiV1CryptoCrossChainLinksGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCrossChainLinksApiV1CryptoCrossChainLinksGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListCrossChainLinksApiV1CryptoCrossChainLinksGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse201 = {
+  data: CrossChainLinkRead
+  status: 201
+}
+
+export type createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type createCrossChainLinkApiV1CryptoCrossChainLinksPostResponseSuccess = (createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse201) & {
+  headers: Headers;
+};
+export type createCrossChainLinkApiV1CryptoCrossChainLinksPostResponseError = (createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse400 | createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse401 | createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse403 | createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse404 | createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse409 | createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse422 | createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse429) & {
+  headers: Headers;
+};
+
+export type createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse = (createCrossChainLinkApiV1CryptoCrossChainLinksPostResponseSuccess | createCrossChainLinkApiV1CryptoCrossChainLinksPostResponseError)
+
+export const getCreateCrossChainLinkApiV1CryptoCrossChainLinksPostUrl = (params?: CreateCrossChainLinkApiV1CryptoCrossChainLinksPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/cross-chain-links?${stringifiedParams}` : `/api/v1/crypto/cross-chain-links`
+}
+
+/**
+ * Tracing follows recorded hops onto the destination chain.
+ * @summary Record a bridge or swap hop between chains
+ */
+export const createCrossChainLinkApiV1CryptoCrossChainLinksPost = async (crossChainLinkCreate: CrossChainLinkCreate,
+    params?: CreateCrossChainLinkApiV1CryptoCrossChainLinksPostParams, options?: Parameters<typeof customInstance>[1]): Promise<createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse> => {
+
+  return customInstance<createCrossChainLinkApiV1CryptoCrossChainLinksPostResponse>(getCreateCrossChainLinkApiV1CryptoCrossChainLinksPostUrl(params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(crossChainLinkCreate)
+  }
+);}
+
+
+
+
+
+export const getCreateCrossChainLinkApiV1CryptoCrossChainLinksPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCrossChainLinkApiV1CryptoCrossChainLinksPost>>, TError,{data: CrossChainLinkCreate;params?: CreateCrossChainLinkApiV1CryptoCrossChainLinksPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCrossChainLinkApiV1CryptoCrossChainLinksPost>>, TError,{data: CrossChainLinkCreate;params?: CreateCrossChainLinkApiV1CryptoCrossChainLinksPostParams}, TContext> => {
+
+const mutationKey = ['createCrossChainLinkApiV1CryptoCrossChainLinksPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCrossChainLinkApiV1CryptoCrossChainLinksPost>>, {data: CrossChainLinkCreate;params?: CreateCrossChainLinkApiV1CryptoCrossChainLinksPostParams}> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  createCrossChainLinkApiV1CryptoCrossChainLinksPost(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCrossChainLinkApiV1CryptoCrossChainLinksPostMutationResult = NonNullable<Awaited<ReturnType<typeof createCrossChainLinkApiV1CryptoCrossChainLinksPost>>>
+    export type CreateCrossChainLinkApiV1CryptoCrossChainLinksPostMutationBody = CrossChainLinkCreate
+    export type CreateCrossChainLinkApiV1CryptoCrossChainLinksPostMutationError = ErrorResponse
+
+    /**
+ * @summary Record a bridge or swap hop between chains
+ */
+export const useCreateCrossChainLinkApiV1CryptoCrossChainLinksPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCrossChainLinkApiV1CryptoCrossChainLinksPost>>, TError,{data: CrossChainLinkCreate;params?: CreateCrossChainLinkApiV1CryptoCrossChainLinksPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createCrossChainLinkApiV1CryptoCrossChainLinksPost>>,
+        TError,
+        {data: CrossChainLinkCreate;params?: CreateCrossChainLinkApiV1CryptoCrossChainLinksPostParams},
+        TContext
+      > => {
+      return useMutation(getCreateCrossChainLinkApiV1CryptoCrossChainLinksPostMutationOptions(options), queryClient);
+    }
+
+export type deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponseSuccess = (deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse204) & {
+  headers: Headers;
+};
+export type deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponseError = (deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse400 | deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse401 | deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse403 | deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse404 | deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse409 | deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse422 | deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse429) & {
+  headers: Headers;
+};
+
+export type deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse = (deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponseSuccess | deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponseError)
+
+export const getDeleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteUrl = (linkId: string,
+    params?: DeleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/cross-chain-links/${linkId}?${stringifiedParams}` : `/api/v1/crypto/cross-chain-links/${linkId}`
+}
+
+/**
+ * @summary Remove a cross-chain hop
+ */
+export const deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDelete = async (linkId: string,
+    params?: DeleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteParams, options?: Parameters<typeof customInstance>[1]): Promise<deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse> => {
+
+  return customInstance<deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteResponse>(getDeleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteUrl(linkId,params),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDelete>>, TError,{linkId: string;params?: DeleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDelete>>, TError,{linkId: string;params?: DeleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteParams}, TContext> => {
+
+const mutationKey = ['deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDelete'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDelete>>, {linkId: string;params?: DeleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteParams}> = (props) => {
+          const {linkId,params} = props ?? {};
+
+          return  deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDelete(linkId,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDelete>>>
+
+    export type DeleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteMutationError = ErrorResponse
+
+    /**
+ * @summary Remove a cross-chain hop
+ */
+export const useDeleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDelete = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDelete>>, TError,{linkId: string;params?: DeleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDelete>>,
+        TError,
+        {linkId: string;params?: DeleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteParams},
+        TContext
+      > => {
+      return useMutation(getDeleteCrossChainLinkApiV1CryptoCrossChainLinksLinkIdDeleteMutationOptions(options), queryClient);
+    }
+
+export type getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse200 = {
+  data: GetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet200
+  status: 200
+}
+
+export type getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponseSuccess = (getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse200) & {
+  headers: Headers;
+};
+export type getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponseError = (getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse400 | getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse401 | getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse403 | getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse404 | getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse409 | getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse422 | getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse429) & {
+  headers: Headers;
+};
+
+export type getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse = (getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponseSuccess | getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponseError)
+
+export const getGetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetUrl = (investigationId: string,
+    params?: GetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/crypto/investigations/${investigationId}/case-file?${stringifiedParams}` : `/api/v1/crypto/investigations/${investigationId}/case-file`
+}
+
+/**
+ * Wallet screenings and evidence, cash-out points, reports, freeze requests and a draft narrative.
+ * @summary Case file for review, SAR filing or referral
+ */
+export const getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet = async (investigationId: string,
+    params?: GetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetParams, options?: Parameters<typeof customInstance>[1]): Promise<getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse> => {
+
+  return customInstance<getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetResponse>(getGetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetUrl(investigationId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetQueryKey = (investigationId: string,
+    params?: GetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetParams,) => {
+    return [
+    `/api/v1/crypto/investigations/${investigationId}/case-file`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetQueryOptions = <TData = Awaited<ReturnType<typeof getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet>>, TError = ErrorResponse>(investigationId: string,
+    params?: GetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetQueryKey(investigationId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet>>> = ({ signal }) => getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet(investigationId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: investigationId !== null && investigationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetQueryResult = NonNullable<Awaited<ReturnType<typeof getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet>>>
+export type GetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetQueryError = ErrorResponse
+
+
+export function useGetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet<TData = Awaited<ReturnType<typeof getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet>>, TError = ErrorResponse>(
+ investigationId: string,
+    params: undefined |  GetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet>>,
+          TError,
+          Awaited<ReturnType<typeof getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet<TData = Awaited<ReturnType<typeof getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet>>, TError = ErrorResponse>(
+ investigationId: string,
+    params?: GetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet>>,
+          TError,
+          Awaited<ReturnType<typeof getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet<TData = Awaited<ReturnType<typeof getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet>>, TError = ErrorResponse>(
+ investigationId: string,
+    params?: GetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Case file for review, SAR filing or referral
+ */
+
+export function useGetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet<TData = Awaited<ReturnType<typeof getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet>>, TError = ErrorResponse>(
+ investigationId: string,
+    params?: GetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCaseFileApiV1CryptoInvestigationsInvestigationIdCaseFileGetQueryOptions(investigationId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type platformReferenceApiV1PlatformCryptoReferenceGetResponse200 = {
+  data: CryptoReferenceRead
+  status: 200
+}
+
+export type platformReferenceApiV1PlatformCryptoReferenceGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type platformReferenceApiV1PlatformCryptoReferenceGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type platformReferenceApiV1PlatformCryptoReferenceGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type platformReferenceApiV1PlatformCryptoReferenceGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type platformReferenceApiV1PlatformCryptoReferenceGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type platformReferenceApiV1PlatformCryptoReferenceGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type platformReferenceApiV1PlatformCryptoReferenceGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type platformReferenceApiV1PlatformCryptoReferenceGetResponseSuccess = (platformReferenceApiV1PlatformCryptoReferenceGetResponse200) & {
+  headers: Headers;
+};
+export type platformReferenceApiV1PlatformCryptoReferenceGetResponseError = (platformReferenceApiV1PlatformCryptoReferenceGetResponse400 | platformReferenceApiV1PlatformCryptoReferenceGetResponse401 | platformReferenceApiV1PlatformCryptoReferenceGetResponse403 | platformReferenceApiV1PlatformCryptoReferenceGetResponse404 | platformReferenceApiV1PlatformCryptoReferenceGetResponse409 | platformReferenceApiV1PlatformCryptoReferenceGetResponse422 | platformReferenceApiV1PlatformCryptoReferenceGetResponse429) & {
+  headers: Headers;
+};
+
+export type platformReferenceApiV1PlatformCryptoReferenceGetResponse = (platformReferenceApiV1PlatformCryptoReferenceGetResponseSuccess | platformReferenceApiV1PlatformCryptoReferenceGetResponseError)
+
+export const getPlatformReferenceApiV1PlatformCryptoReferenceGetUrl = () => {
+
+
+
+
+  return `/api/v1/platform/crypto/reference`
+}
+
+/**
+ * @summary Option lists for forms
+ */
+export const platformReferenceApiV1PlatformCryptoReferenceGet = async ( options?: Parameters<typeof customInstance>[1]): Promise<platformReferenceApiV1PlatformCryptoReferenceGetResponse> => {
+
+  return customInstance<platformReferenceApiV1PlatformCryptoReferenceGetResponse>(getPlatformReferenceApiV1PlatformCryptoReferenceGetUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPlatformReferenceApiV1PlatformCryptoReferenceGetQueryKey = () => {
+    return [
+    `/api/v1/platform/crypto/reference`
+    ] as const;
+    }
+
+
+export const getPlatformReferenceApiV1PlatformCryptoReferenceGetQueryOptions = <TData = Awaited<ReturnType<typeof platformReferenceApiV1PlatformCryptoReferenceGet>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof platformReferenceApiV1PlatformCryptoReferenceGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPlatformReferenceApiV1PlatformCryptoReferenceGetQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof platformReferenceApiV1PlatformCryptoReferenceGet>>> = ({ signal }) => platformReferenceApiV1PlatformCryptoReferenceGet({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof platformReferenceApiV1PlatformCryptoReferenceGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PlatformReferenceApiV1PlatformCryptoReferenceGetQueryResult = NonNullable<Awaited<ReturnType<typeof platformReferenceApiV1PlatformCryptoReferenceGet>>>
+export type PlatformReferenceApiV1PlatformCryptoReferenceGetQueryError = ErrorResponse
+
+
+export function usePlatformReferenceApiV1PlatformCryptoReferenceGet<TData = Awaited<ReturnType<typeof platformReferenceApiV1PlatformCryptoReferenceGet>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof platformReferenceApiV1PlatformCryptoReferenceGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof platformReferenceApiV1PlatformCryptoReferenceGet>>,
+          TError,
+          Awaited<ReturnType<typeof platformReferenceApiV1PlatformCryptoReferenceGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePlatformReferenceApiV1PlatformCryptoReferenceGet<TData = Awaited<ReturnType<typeof platformReferenceApiV1PlatformCryptoReferenceGet>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof platformReferenceApiV1PlatformCryptoReferenceGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof platformReferenceApiV1PlatformCryptoReferenceGet>>,
+          TError,
+          Awaited<ReturnType<typeof platformReferenceApiV1PlatformCryptoReferenceGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePlatformReferenceApiV1PlatformCryptoReferenceGet<TData = Awaited<ReturnType<typeof platformReferenceApiV1PlatformCryptoReferenceGet>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof platformReferenceApiV1PlatformCryptoReferenceGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Option lists for forms
+ */
+
+export function usePlatformReferenceApiV1PlatformCryptoReferenceGet<TData = Awaited<ReturnType<typeof platformReferenceApiV1PlatformCryptoReferenceGet>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof platformReferenceApiV1PlatformCryptoReferenceGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPlatformReferenceApiV1PlatformCryptoReferenceGetQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse200 = {
+  data: LabelPage
+  status: 200
+}
+
+export type listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listGlobalLabelsApiV1PlatformCryptoLabelsGetResponseSuccess = (listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse200) & {
+  headers: Headers;
+};
+export type listGlobalLabelsApiV1PlatformCryptoLabelsGetResponseError = (listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse400 | listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse401 | listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse403 | listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse404 | listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse409 | listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse422 | listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse429) & {
+  headers: Headers;
+};
+
+export type listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse = (listGlobalLabelsApiV1PlatformCryptoLabelsGetResponseSuccess | listGlobalLabelsApiV1PlatformCryptoLabelsGetResponseError)
+
+export const getListGlobalLabelsApiV1PlatformCryptoLabelsGetUrl = (params?: ListGlobalLabelsApiV1PlatformCryptoLabelsGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/platform/crypto/labels?${stringifiedParams}` : `/api/v1/platform/crypto/labels`
+}
+
+/**
+ * @summary Global address labels
+ */
+export const listGlobalLabelsApiV1PlatformCryptoLabelsGet = async (params?: ListGlobalLabelsApiV1PlatformCryptoLabelsGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse> => {
+
+  return customInstance<listGlobalLabelsApiV1PlatformCryptoLabelsGetResponse>(getListGlobalLabelsApiV1PlatformCryptoLabelsGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListGlobalLabelsApiV1PlatformCryptoLabelsGetQueryKey = (params?: ListGlobalLabelsApiV1PlatformCryptoLabelsGetParams,) => {
+    return [
+    `/api/v1/platform/crypto/labels`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListGlobalLabelsApiV1PlatformCryptoLabelsGetQueryOptions = <TData = Awaited<ReturnType<typeof listGlobalLabelsApiV1PlatformCryptoLabelsGet>>, TError = ErrorResponse>(params?: ListGlobalLabelsApiV1PlatformCryptoLabelsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGlobalLabelsApiV1PlatformCryptoLabelsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListGlobalLabelsApiV1PlatformCryptoLabelsGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listGlobalLabelsApiV1PlatformCryptoLabelsGet>>> = ({ signal }) => listGlobalLabelsApiV1PlatformCryptoLabelsGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listGlobalLabelsApiV1PlatformCryptoLabelsGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListGlobalLabelsApiV1PlatformCryptoLabelsGetQueryResult = NonNullable<Awaited<ReturnType<typeof listGlobalLabelsApiV1PlatformCryptoLabelsGet>>>
+export type ListGlobalLabelsApiV1PlatformCryptoLabelsGetQueryError = ErrorResponse
+
+
+export function useListGlobalLabelsApiV1PlatformCryptoLabelsGet<TData = Awaited<ReturnType<typeof listGlobalLabelsApiV1PlatformCryptoLabelsGet>>, TError = ErrorResponse>(
+ params: undefined |  ListGlobalLabelsApiV1PlatformCryptoLabelsGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGlobalLabelsApiV1PlatformCryptoLabelsGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listGlobalLabelsApiV1PlatformCryptoLabelsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listGlobalLabelsApiV1PlatformCryptoLabelsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListGlobalLabelsApiV1PlatformCryptoLabelsGet<TData = Awaited<ReturnType<typeof listGlobalLabelsApiV1PlatformCryptoLabelsGet>>, TError = ErrorResponse>(
+ params?: ListGlobalLabelsApiV1PlatformCryptoLabelsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGlobalLabelsApiV1PlatformCryptoLabelsGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listGlobalLabelsApiV1PlatformCryptoLabelsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listGlobalLabelsApiV1PlatformCryptoLabelsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListGlobalLabelsApiV1PlatformCryptoLabelsGet<TData = Awaited<ReturnType<typeof listGlobalLabelsApiV1PlatformCryptoLabelsGet>>, TError = ErrorResponse>(
+ params?: ListGlobalLabelsApiV1PlatformCryptoLabelsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGlobalLabelsApiV1PlatformCryptoLabelsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Global address labels
+ */
+
+export function useListGlobalLabelsApiV1PlatformCryptoLabelsGet<TData = Awaited<ReturnType<typeof listGlobalLabelsApiV1PlatformCryptoLabelsGet>>, TError = ErrorResponse>(
+ params?: ListGlobalLabelsApiV1PlatformCryptoLabelsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGlobalLabelsApiV1PlatformCryptoLabelsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListGlobalLabelsApiV1PlatformCryptoLabelsGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createGlobalLabelApiV1PlatformCryptoLabelsPostResponse201 = {
+  data: LabelRead
+  status: 201
+}
+
+export type createGlobalLabelApiV1PlatformCryptoLabelsPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type createGlobalLabelApiV1PlatformCryptoLabelsPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type createGlobalLabelApiV1PlatformCryptoLabelsPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type createGlobalLabelApiV1PlatformCryptoLabelsPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type createGlobalLabelApiV1PlatformCryptoLabelsPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type createGlobalLabelApiV1PlatformCryptoLabelsPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type createGlobalLabelApiV1PlatformCryptoLabelsPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type createGlobalLabelApiV1PlatformCryptoLabelsPostResponseSuccess = (createGlobalLabelApiV1PlatformCryptoLabelsPostResponse201) & {
+  headers: Headers;
+};
+export type createGlobalLabelApiV1PlatformCryptoLabelsPostResponseError = (createGlobalLabelApiV1PlatformCryptoLabelsPostResponse400 | createGlobalLabelApiV1PlatformCryptoLabelsPostResponse401 | createGlobalLabelApiV1PlatformCryptoLabelsPostResponse403 | createGlobalLabelApiV1PlatformCryptoLabelsPostResponse404 | createGlobalLabelApiV1PlatformCryptoLabelsPostResponse409 | createGlobalLabelApiV1PlatformCryptoLabelsPostResponse422 | createGlobalLabelApiV1PlatformCryptoLabelsPostResponse429) & {
+  headers: Headers;
+};
+
+export type createGlobalLabelApiV1PlatformCryptoLabelsPostResponse = (createGlobalLabelApiV1PlatformCryptoLabelsPostResponseSuccess | createGlobalLabelApiV1PlatformCryptoLabelsPostResponseError)
+
+export const getCreateGlobalLabelApiV1PlatformCryptoLabelsPostUrl = () => {
+
+
+
+
+  return `/api/v1/platform/crypto/labels`
+}
+
+/**
+ * @summary Add a global label
+ */
+export const createGlobalLabelApiV1PlatformCryptoLabelsPost = async (platformLabelCreate: PlatformLabelCreate, options?: Parameters<typeof customInstance>[1]): Promise<createGlobalLabelApiV1PlatformCryptoLabelsPostResponse> => {
+
+  return customInstance<createGlobalLabelApiV1PlatformCryptoLabelsPostResponse>(getCreateGlobalLabelApiV1PlatformCryptoLabelsPostUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(platformLabelCreate)
+  }
+);}
+
+
+
+
+
+export const getCreateGlobalLabelApiV1PlatformCryptoLabelsPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGlobalLabelApiV1PlatformCryptoLabelsPost>>, TError,{data: PlatformLabelCreate}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createGlobalLabelApiV1PlatformCryptoLabelsPost>>, TError,{data: PlatformLabelCreate}, TContext> => {
+
+const mutationKey = ['createGlobalLabelApiV1PlatformCryptoLabelsPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createGlobalLabelApiV1PlatformCryptoLabelsPost>>, {data: PlatformLabelCreate}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createGlobalLabelApiV1PlatformCryptoLabelsPost(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateGlobalLabelApiV1PlatformCryptoLabelsPostMutationResult = NonNullable<Awaited<ReturnType<typeof createGlobalLabelApiV1PlatformCryptoLabelsPost>>>
+    export type CreateGlobalLabelApiV1PlatformCryptoLabelsPostMutationBody = PlatformLabelCreate
+    export type CreateGlobalLabelApiV1PlatformCryptoLabelsPostMutationError = ErrorResponse
+
+    /**
+ * @summary Add a global label
+ */
+export const useCreateGlobalLabelApiV1PlatformCryptoLabelsPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGlobalLabelApiV1PlatformCryptoLabelsPost>>, TError,{data: PlatformLabelCreate}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createGlobalLabelApiV1PlatformCryptoLabelsPost>>,
+        TError,
+        {data: PlatformLabelCreate},
+        TContext
+      > => {
+      return useMutation(getCreateGlobalLabelApiV1PlatformCryptoLabelsPostMutationOptions(options), queryClient);
+    }
+
+export type updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse200 = {
+  data: LabelRead
+  status: 200
+}
+
+export type updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponseSuccess = (updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse200) & {
+  headers: Headers;
+};
+export type updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponseError = (updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse400 | updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse401 | updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse403 | updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse404 | updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse409 | updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse422 | updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse429) & {
+  headers: Headers;
+};
+
+export type updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse = (updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponseSuccess | updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponseError)
+
+export const getUpdateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchUrl = (labelId: string,) => {
+
+
+
+
+  return `/api/v1/platform/crypto/labels/${labelId}`
+}
+
+/**
+ * @summary Update or retire a global label
+ */
+export const updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatch = async (labelId: string,
+    labelUpdate: LabelUpdate, options?: Parameters<typeof customInstance>[1]): Promise<updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse> => {
+
+  return customInstance<updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchResponse>(getUpdateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchUrl(labelId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(labelUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatch>>, TError,{labelId: string;data: LabelUpdate}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatch>>, TError,{labelId: string;data: LabelUpdate}, TContext> => {
+
+const mutationKey = ['updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatch'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatch>>, {labelId: string;data: LabelUpdate}> = (props) => {
+          const {labelId,data} = props ?? {};
+
+          return  updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatch(labelId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchMutationResult = NonNullable<Awaited<ReturnType<typeof updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatch>>>
+    export type UpdateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchMutationBody = LabelUpdate
+    export type UpdateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchMutationError = ErrorResponse
+
+    /**
+ * @summary Update or retire a global label
+ */
+export const useUpdateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatch = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatch>>, TError,{labelId: string;data: LabelUpdate}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatch>>,
+        TError,
+        {labelId: string;data: LabelUpdate},
+        TContext
+      > => {
+      return useMutation(getUpdateGlobalLabelApiV1PlatformCryptoLabelsLabelIdPatchMutationOptions(options), queryClient);
+    }
+
+export type listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse200 = {
+  data: LabelPage
+  status: 200
+}
+
+export type listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listShareProposalsApiV1PlatformCryptoShareProposalsGetResponseSuccess = (listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse200) & {
+  headers: Headers;
+};
+export type listShareProposalsApiV1PlatformCryptoShareProposalsGetResponseError = (listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse400 | listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse401 | listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse403 | listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse404 | listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse409 | listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse422 | listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse429) & {
+  headers: Headers;
+};
+
+export type listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse = (listShareProposalsApiV1PlatformCryptoShareProposalsGetResponseSuccess | listShareProposalsApiV1PlatformCryptoShareProposalsGetResponseError)
+
+export const getListShareProposalsApiV1PlatformCryptoShareProposalsGetUrl = (params?: ListShareProposalsApiV1PlatformCryptoShareProposalsGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/platform/crypto/share-proposals?${stringifiedParams}` : `/api/v1/platform/crypto/share-proposals`
+}
+
+/**
+ * @summary Tenant labels proposed for the global registry
+ */
+export const listShareProposalsApiV1PlatformCryptoShareProposalsGet = async (params?: ListShareProposalsApiV1PlatformCryptoShareProposalsGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse> => {
+
+  return customInstance<listShareProposalsApiV1PlatformCryptoShareProposalsGetResponse>(getListShareProposalsApiV1PlatformCryptoShareProposalsGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListShareProposalsApiV1PlatformCryptoShareProposalsGetQueryKey = (params?: ListShareProposalsApiV1PlatformCryptoShareProposalsGetParams,) => {
+    return [
+    `/api/v1/platform/crypto/share-proposals`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListShareProposalsApiV1PlatformCryptoShareProposalsGetQueryOptions = <TData = Awaited<ReturnType<typeof listShareProposalsApiV1PlatformCryptoShareProposalsGet>>, TError = ErrorResponse>(params?: ListShareProposalsApiV1PlatformCryptoShareProposalsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShareProposalsApiV1PlatformCryptoShareProposalsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListShareProposalsApiV1PlatformCryptoShareProposalsGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listShareProposalsApiV1PlatformCryptoShareProposalsGet>>> = ({ signal }) => listShareProposalsApiV1PlatformCryptoShareProposalsGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listShareProposalsApiV1PlatformCryptoShareProposalsGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListShareProposalsApiV1PlatformCryptoShareProposalsGetQueryResult = NonNullable<Awaited<ReturnType<typeof listShareProposalsApiV1PlatformCryptoShareProposalsGet>>>
+export type ListShareProposalsApiV1PlatformCryptoShareProposalsGetQueryError = ErrorResponse
+
+
+export function useListShareProposalsApiV1PlatformCryptoShareProposalsGet<TData = Awaited<ReturnType<typeof listShareProposalsApiV1PlatformCryptoShareProposalsGet>>, TError = ErrorResponse>(
+ params: undefined |  ListShareProposalsApiV1PlatformCryptoShareProposalsGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShareProposalsApiV1PlatformCryptoShareProposalsGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listShareProposalsApiV1PlatformCryptoShareProposalsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listShareProposalsApiV1PlatformCryptoShareProposalsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListShareProposalsApiV1PlatformCryptoShareProposalsGet<TData = Awaited<ReturnType<typeof listShareProposalsApiV1PlatformCryptoShareProposalsGet>>, TError = ErrorResponse>(
+ params?: ListShareProposalsApiV1PlatformCryptoShareProposalsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShareProposalsApiV1PlatformCryptoShareProposalsGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listShareProposalsApiV1PlatformCryptoShareProposalsGet>>,
+          TError,
+          Awaited<ReturnType<typeof listShareProposalsApiV1PlatformCryptoShareProposalsGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListShareProposalsApiV1PlatformCryptoShareProposalsGet<TData = Awaited<ReturnType<typeof listShareProposalsApiV1PlatformCryptoShareProposalsGet>>, TError = ErrorResponse>(
+ params?: ListShareProposalsApiV1PlatformCryptoShareProposalsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShareProposalsApiV1PlatformCryptoShareProposalsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Tenant labels proposed for the global registry
+ */
+
+export function useListShareProposalsApiV1PlatformCryptoShareProposalsGet<TData = Awaited<ReturnType<typeof listShareProposalsApiV1PlatformCryptoShareProposalsGet>>, TError = ErrorResponse>(
+ params?: ListShareProposalsApiV1PlatformCryptoShareProposalsGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listShareProposalsApiV1PlatformCryptoShareProposalsGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListShareProposalsApiV1PlatformCryptoShareProposalsGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse200 = {
+  data: LabelRead
+  status: 200
+}
+
+export type reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponseSuccess = (reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse200) & {
+  headers: Headers;
+};
+export type reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponseError = (reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse400 | reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse401 | reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse403 | reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse404 | reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse409 | reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse422 | reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse429) & {
+  headers: Headers;
+};
+
+export type reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse = (reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponseSuccess | reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponseError)
+
+export const getReviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostUrl = (labelId: string,) => {
+
+
+
+
+  return `/api/v1/platform/crypto/share-proposals/${labelId}/review`
+}
+
+/**
+ * @summary Accept or reject a proposal
+ */
+export const reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPost = async (labelId: string,
+    shareReview: ShareReview, options?: Parameters<typeof customInstance>[1]): Promise<reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse> => {
+
+  return customInstance<reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostResponse>(getReviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostUrl(labelId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(shareReview)
+  }
+);}
+
+
+
+
+
+export const getReviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPost>>, TError,{labelId: string;data: ShareReview}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPost>>, TError,{labelId: string;data: ShareReview}, TContext> => {
+
+const mutationKey = ['reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPost>>, {labelId: string;data: ShareReview}> = (props) => {
+          const {labelId,data} = props ?? {};
+
+          return  reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPost(labelId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostMutationResult = NonNullable<Awaited<ReturnType<typeof reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPost>>>
+    export type ReviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostMutationBody = ShareReview
+    export type ReviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostMutationError = ErrorResponse
+
+    /**
+ * @summary Accept or reject a proposal
+ */
+export const useReviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPost>>, TError,{labelId: string;data: ShareReview}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPost>>,
+        TError,
+        {labelId: string;data: ShareReview},
+        TContext
+      > => {
+      return useMutation(getReviewShareProposalApiV1PlatformCryptoShareProposalsLabelIdReviewPostMutationOptions(options), queryClient);
+    }
+
+export type listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse200 = {
+  data: PlatformServiceAddressRead[]
+  status: 200
+}
+
+export type listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponseSuccess = (listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse200) & {
+  headers: Headers;
+};
+export type listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponseError = (listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse400 | listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse401 | listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse403 | listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse404 | listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse409 | listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse422 | listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse429) & {
+  headers: Headers;
+};
+
+export type listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse = (listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponseSuccess | listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponseError)
+
+export const getListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetUrl = (params?: ListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/platform/crypto/service-addresses?${stringifiedParams}` : `/api/v1/platform/crypto/service-addresses`
+}
+
+/**
+ * @summary Declared service addresses
+ */
+export const listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet = async (params?: ListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse> => {
+
+  return customInstance<listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetResponse>(getListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetQueryKey = (params?: ListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetParams,) => {
+    return [
+    `/api/v1/platform/crypto/service-addresses`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetQueryOptions = <TData = Awaited<ReturnType<typeof listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet>>, TError = ErrorResponse>(params?: ListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet>>> = ({ signal }) => listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetQueryResult = NonNullable<Awaited<ReturnType<typeof listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet>>>
+export type ListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetQueryError = ErrorResponse
+
+
+export function useListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet<TData = Awaited<ReturnType<typeof listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet>>, TError = ErrorResponse>(
+ params: undefined |  ListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet>>,
+          TError,
+          Awaited<ReturnType<typeof listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet<TData = Awaited<ReturnType<typeof listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet>>, TError = ErrorResponse>(
+ params?: ListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet>>,
+          TError,
+          Awaited<ReturnType<typeof listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet<TData = Awaited<ReturnType<typeof listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet>>, TError = ErrorResponse>(
+ params?: ListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Declared service addresses
+ */
+
+export function useListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet<TData = Awaited<ReturnType<typeof listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet>>, TError = ErrorResponse>(
+ params?: ListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAllServiceAddressesApiV1PlatformCryptoServiceAddressesGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAllServiceAddressesApiV1PlatformCryptoServiceAddressesGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse200 = {
+  data: PlatformServiceAddressRead
+  status: 200
+}
+
+export type verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponseSuccess = (verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse200) & {
+  headers: Headers;
+};
+export type verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponseError = (verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse400 | verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse401 | verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse403 | verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse404 | verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse409 | verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse422 | verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse429) & {
+  headers: Headers;
+};
+
+export type verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse = (verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponseSuccess | verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponseError)
+
+export const getVerifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostUrl = (addressId: string,) => {
+
+
+
+
+  return `/api/v1/platform/crypto/service-addresses/${addressId}/verify`
+}
+
+/**
+ * @summary Verify or revoke a declaration
+ */
+export const verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPost = async (addressId: string,
+    serviceAddressVerify: ServiceAddressVerify, options?: Parameters<typeof customInstance>[1]): Promise<verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse> => {
+
+  return customInstance<verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostResponse>(getVerifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostUrl(addressId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(serviceAddressVerify)
+  }
+);}
+
+
+
+
+
+export const getVerifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPost>>, TError,{addressId: string;data: ServiceAddressVerify}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPost>>, TError,{addressId: string;data: ServiceAddressVerify}, TContext> => {
+
+const mutationKey = ['verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPost>>, {addressId: string;data: ServiceAddressVerify}> = (props) => {
+          const {addressId,data} = props ?? {};
+
+          return  verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPost(addressId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostMutationResult = NonNullable<Awaited<ReturnType<typeof verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPost>>>
+    export type VerifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostMutationBody = ServiceAddressVerify
+    export type VerifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostMutationError = ErrorResponse
+
+    /**
+ * @summary Verify or revoke a declaration
+ */
+export const useVerifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPost>>, TError,{addressId: string;data: ServiceAddressVerify}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPost>>,
+        TError,
+        {addressId: string;data: ServiceAddressVerify},
+        TContext
+      > => {
+      return useMutation(getVerifyServiceAddressApiV1PlatformCryptoServiceAddressesAddressIdVerifyPostMutationOptions(options), queryClient);
+    }
+
 export type searchPersonApiV1AdverseMediaSearchPersonPostResponse200 = {
   data: AdverseMediaSearchResponse
   status: 200
@@ -146399,7 +159326,7 @@ export const usePostChangePlanApiV1BillingChangePlanPost = <TError = ErrorRespon
     }
 
 export type getPlanApiV1BillingCurrentPlanGetResponse200 = {
-  data: GetPlanApiV1BillingCurrentPlanGet200
+  data: CurrentPlanRead
   status: 200
 }
 
@@ -146556,7 +159483,7 @@ export function useGetPlanApiV1BillingCurrentPlanGet<TData = Awaited<ReturnType<
 
 
 export type getBillingUsageApiV1BillingUsageGetResponse200 = {
-  data: GetBillingUsageApiV1BillingUsageGet200Item[]
+  data: UsageCounterRead[]
   status: 200
 }
 
@@ -146959,6 +159886,126 @@ export const useStripeWebhookApiV1WebhooksStripePost = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getStripeWebhookApiV1WebhooksStripePostMutationOptions(options), queryClient);
+    }
+
+export type videoProviderWebhookApiV1WebhooksVideoProviderPostResponse200 = {
+  data: VideoProviderWebhookApiV1WebhooksVideoProviderPost200
+  status: 200
+}
+
+export type videoProviderWebhookApiV1WebhooksVideoProviderPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type videoProviderWebhookApiV1WebhooksVideoProviderPostResponse401 = {
+  data: void
+  status: 401
+}
+
+export type videoProviderWebhookApiV1WebhooksVideoProviderPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type videoProviderWebhookApiV1WebhooksVideoProviderPostResponse404 = {
+  data: void
+  status: 404
+}
+
+export type videoProviderWebhookApiV1WebhooksVideoProviderPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type videoProviderWebhookApiV1WebhooksVideoProviderPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type videoProviderWebhookApiV1WebhooksVideoProviderPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type videoProviderWebhookApiV1WebhooksVideoProviderPostResponseSuccess = (videoProviderWebhookApiV1WebhooksVideoProviderPostResponse200) & {
+  headers: Headers;
+};
+export type videoProviderWebhookApiV1WebhooksVideoProviderPostResponseError = (videoProviderWebhookApiV1WebhooksVideoProviderPostResponse400 | videoProviderWebhookApiV1WebhooksVideoProviderPostResponse401 | videoProviderWebhookApiV1WebhooksVideoProviderPostResponse403 | videoProviderWebhookApiV1WebhooksVideoProviderPostResponse404 | videoProviderWebhookApiV1WebhooksVideoProviderPostResponse409 | videoProviderWebhookApiV1WebhooksVideoProviderPostResponse422 | videoProviderWebhookApiV1WebhooksVideoProviderPostResponse429) & {
+  headers: Headers;
+};
+
+export type videoProviderWebhookApiV1WebhooksVideoProviderPostResponse = (videoProviderWebhookApiV1WebhooksVideoProviderPostResponseSuccess | videoProviderWebhookApiV1WebhooksVideoProviderPostResponseError)
+
+export const getVideoProviderWebhookApiV1WebhooksVideoProviderPostUrl = (provider: string,) => {
+
+
+
+
+  return `/api/v1/webhooks/video/${provider}`
+}
+
+/**
+ * @summary Receive video-identification provider events
+ */
+export const videoProviderWebhookApiV1WebhooksVideoProviderPost = async (provider: string, options?: Parameters<typeof customInstance>[1]): Promise<videoProviderWebhookApiV1WebhooksVideoProviderPostResponse> => {
+
+  return customInstance<videoProviderWebhookApiV1WebhooksVideoProviderPostResponse>(getVideoProviderWebhookApiV1WebhooksVideoProviderPostUrl(provider),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getVideoProviderWebhookApiV1WebhooksVideoProviderPostMutationOptions = <TError = ErrorResponse | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof videoProviderWebhookApiV1WebhooksVideoProviderPost>>, TError,{provider: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof videoProviderWebhookApiV1WebhooksVideoProviderPost>>, TError,{provider: string}, TContext> => {
+
+const mutationKey = ['videoProviderWebhookApiV1WebhooksVideoProviderPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof videoProviderWebhookApiV1WebhooksVideoProviderPost>>, {provider: string}> = (props) => {
+          const {provider} = props ?? {};
+
+          return  videoProviderWebhookApiV1WebhooksVideoProviderPost(provider,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VideoProviderWebhookApiV1WebhooksVideoProviderPostMutationResult = NonNullable<Awaited<ReturnType<typeof videoProviderWebhookApiV1WebhooksVideoProviderPost>>>
+
+    export type VideoProviderWebhookApiV1WebhooksVideoProviderPostMutationError = ErrorResponse | void
+
+    /**
+ * @summary Receive video-identification provider events
+ */
+export const useVideoProviderWebhookApiV1WebhooksVideoProviderPost = <TError = ErrorResponse | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof videoProviderWebhookApiV1WebhooksVideoProviderPost>>, TError,{provider: string}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof videoProviderWebhookApiV1WebhooksVideoProviderPost>>,
+        TError,
+        {provider: string},
+        TContext
+      > => {
+      return useMutation(getVideoProviderWebhookApiV1WebhooksVideoProviderPostMutationOptions(options), queryClient);
     }
 
 export type ingestLoginEventApiV1AtoLoginEventPostResponse200 = {
@@ -152117,6 +165164,422 @@ export function useListVerifiableCredentialsApiV1BiometricsVerifiableCredentials
 
 
 
+
+export type verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse200 = {
+  data: unknown
+  status: 200
+}
+
+export type verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponseSuccess = (verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse200) & {
+  headers: Headers;
+};
+export type verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponseError = (verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse400 | verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse401 | verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse403 | verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse404 | verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse409 | verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse422 | verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse429) & {
+  headers: Headers;
+};
+
+export type verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse = (verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponseSuccess | verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponseError)
+
+export const getVerifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostUrl = (params?: VerifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/biometrics/verifiable-credentials/verify?${stringifiedParams}` : `/api/v1/biometrics/verifiable-credentials/verify`
+}
+
+/**
+ * Verify a VC-JWT: issuer DID, signature, dates, trusted issuer and revocation status.
+ * @summary Verify Verifiable Credential
+ */
+export const verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPost = async (verifyCredentialRequest: VerifyCredentialRequest,
+    params?: VerifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostParams, options?: Parameters<typeof customInstance>[1]): Promise<verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse> => {
+
+  return customInstance<verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostResponse>(getVerifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostUrl(params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(verifyCredentialRequest)
+  }
+);}
+
+
+
+
+
+export const getVerifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPost>>, TError,{data: VerifyCredentialRequest;params?: VerifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPost>>, TError,{data: VerifyCredentialRequest;params?: VerifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostParams}, TContext> => {
+
+const mutationKey = ['verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPost>>, {data: VerifyCredentialRequest;params?: VerifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostParams}> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPost(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostMutationResult = NonNullable<Awaited<ReturnType<typeof verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPost>>>
+    export type VerifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostMutationBody = VerifyCredentialRequest
+    export type VerifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostMutationError = ErrorResponse
+
+    /**
+ * @summary Verify Verifiable Credential
+ */
+export const useVerifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPost = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPost>>, TError,{data: VerifyCredentialRequest;params?: VerifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPost>>,
+        TError,
+        {data: VerifyCredentialRequest;params?: VerifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostParams},
+        TContext
+      > => {
+      return useMutation(getVerifyVerifiableCredentialApiV1BiometricsVerifiableCredentialsVerifyPostMutationOptions(options), queryClient);
+    }
+
+export type getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse200 = {
+  data: CredentialTrustConfig
+  status: 200
+}
+
+export type getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponseSuccess = (getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse200) & {
+  headers: Headers;
+};
+export type getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponseError = (getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse400 | getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse401 | getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse403 | getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse404 | getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse409 | getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse422 | getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse429) & {
+  headers: Headers;
+};
+
+export type getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse = (getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponseSuccess | getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponseError)
+
+export const getGetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetUrl = (params?: GetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/biometrics/verifiable-credentials/trust-config?${stringifiedParams}` : `/api/v1/biometrics/verifiable-credentials/trust-config`
+}
+
+/**
+ * Trusted credential issuers and revocation policy for this tenant.
+ * @summary Get Credential Trust Config
+ */
+export const getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet = async (params?: GetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetParams, options?: Parameters<typeof customInstance>[1]): Promise<getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse> => {
+
+  return customInstance<getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetResponse>(getGetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetQueryKey = (params?: GetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetParams,) => {
+    return [
+    `/api/v1/biometrics/verifiable-credentials/trust-config`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetQueryOptions = <TData = Awaited<ReturnType<typeof getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet>>, TError = ErrorResponse>(params?: GetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet>>> = ({ signal }) => getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetQueryResult = NonNullable<Awaited<ReturnType<typeof getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet>>>
+export type GetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetQueryError = ErrorResponse
+
+
+export function useGetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet<TData = Awaited<ReturnType<typeof getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet>>, TError = ErrorResponse>(
+ params: undefined |  GetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet>>,
+          TError,
+          Awaited<ReturnType<typeof getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet<TData = Awaited<ReturnType<typeof getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet>>, TError = ErrorResponse>(
+ params?: GetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet>>,
+          TError,
+          Awaited<ReturnType<typeof getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet<TData = Awaited<ReturnType<typeof getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet>>, TError = ErrorResponse>(
+ params?: GetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get Credential Trust Config
+ */
+
+export function useGetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet<TData = Awaited<ReturnType<typeof getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet>>, TError = ErrorResponse>(
+ params?: GetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigGetQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse200 = {
+  data: CredentialTrustConfig
+  status: 200
+}
+
+export type putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponseSuccess = (putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse200) & {
+  headers: Headers;
+};
+export type putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponseError = (putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse400 | putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse401 | putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse403 | putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse404 | putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse409 | putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse422 | putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse429) & {
+  headers: Headers;
+};
+
+export type putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse = (putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponseSuccess | putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponseError)
+
+export const getPutCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutUrl = (params?: PutCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/biometrics/verifiable-credentials/trust-config?${stringifiedParams}` : `/api/v1/biometrics/verifiable-credentials/trust-config`
+}
+
+/**
+ * Replace the trusted issuer list. Only did:key, did:jwk and did:web issuers are accepted.
+ * @summary Put Credential Trust Config
+ */
+export const putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPut = async (credentialTrustConfig: CredentialTrustConfig,
+    params?: PutCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutParams, options?: Parameters<typeof customInstance>[1]): Promise<putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse> => {
+
+  return customInstance<putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutResponse>(getPutCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutUrl(params),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(credentialTrustConfig)
+  }
+);}
+
+
+
+
+
+export const getPutCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPut>>, TError,{data: CredentialTrustConfig;params?: PutCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPut>>, TError,{data: CredentialTrustConfig;params?: PutCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutParams}, TContext> => {
+
+const mutationKey = ['putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPut'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPut>>, {data: CredentialTrustConfig;params?: PutCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutParams}> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPut(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutMutationResult = NonNullable<Awaited<ReturnType<typeof putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPut>>>
+    export type PutCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutMutationBody = CredentialTrustConfig
+    export type PutCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutMutationError = ErrorResponse
+
+    /**
+ * @summary Put Credential Trust Config
+ */
+export const usePutCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPut = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPut>>, TError,{data: CredentialTrustConfig;params?: PutCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPut>>,
+        TError,
+        {data: CredentialTrustConfig;params?: PutCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutParams},
+        TContext
+      > => {
+      return useMutation(getPutCredentialTrustConfigApiV1BiometricsVerifiableCredentialsTrustConfigPutMutationOptions(options), queryClient);
+    }
 
 export type getModelStatusApiV1BiometricsDeepfakeModelStatusGetResponse200 = {
   data: unknown
@@ -202704,7 +216167,7 @@ export function useListAlertsApiV1AdaptiveAccessHoneytokensAlertsGet<TData = Awa
 
 
 export type listAnomaliesApiV1AnomaliesGetResponse200 = {
-  data: ListAnomaliesApiV1AnomaliesGet200
+  data: UEBAAnomalyList
   status: 200
 }
 
@@ -202769,8 +216232,6 @@ export const getListAnomaliesApiV1AnomaliesGetUrl = (params?: ListAnomaliesApiV1
 
 /**
  * Top-level alias for /ueba/anomalies.
- *
- * Returns UEBA entity baseline anomaly records for the organization.
  * @summary List UEBA behavioural anomalies (alias)
  */
 export const listAnomaliesApiV1AnomaliesGet = async (params?: ListAnomaliesApiV1AnomaliesGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listAnomaliesApiV1AnomaliesGetResponse> => {
@@ -203086,7 +216547,7 @@ export const getListAgentSessionsApiV1MonitoringAgentsGetUrl = (params?: ListAge
 }
 
 /**
- * Returns a live summary of active agent investigation sessions.
+ * Returns a live summary of agent investigation sessions.
  * @summary Live agent investigation session summary
  */
 export const listAgentSessionsApiV1MonitoringAgentsGet = async (params?: ListAgentSessionsApiV1MonitoringAgentsGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listAgentSessionsApiV1MonitoringAgentsGetResponse> => {
@@ -203244,7 +216705,7 @@ export const getListDriftEventsApiV1MonitoringDriftEventsGetUrl = (params?: List
 }
 
 /**
- * Returns recent model drift monitoring snapshots.
+ * Returns recent model drift monitoring snapshots for the caller's organization.
  * @summary Recent model drift snapshots
  */
 export const listDriftEventsApiV1MonitoringDriftEventsGet = async (params?: ListDriftEventsApiV1MonitoringDriftEventsGetParams, options?: Parameters<typeof customInstance>[1]): Promise<listDriftEventsApiV1MonitoringDriftEventsGetResponse> => {
@@ -203403,7 +216864,7 @@ export const getGetCurrentTrustScoreApiV1TrustScoreEntityIdCurrentGetUrl = (enti
 }
 
 /**
- * Returns the most recent adaptive access decision as a trust score proxy.
+ * The most recent adaptive access decision for this user, as a trust score proxy.
  * @summary Current adaptive access trust score
  */
 export const getCurrentTrustScoreApiV1TrustScoreEntityIdCurrentGet = async (entityId: string,
@@ -203569,7 +217030,7 @@ export const getGetTrustScoreHistoryApiV1TrustScoreEntityIdHistoryGetUrl = (enti
 }
 
 /**
- * Returns recent adaptive access decisions as a trust score history.
+ * This user's recent adaptive access decisions.
  * @summary Adaptive access decision history
  */
 export const getTrustScoreHistoryApiV1TrustScoreEntityIdHistoryGet = async (entityId: string,
