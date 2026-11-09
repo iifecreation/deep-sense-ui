@@ -178,6 +178,12 @@ export default function CryptoScamsGuidePage() {
                 </li>
               ))}
             </ol>
+            <Link
+              href="/report-crypto-scam"
+              className="inline-flex mt-10 rounded-full bg-brand-lime text-neutral-900 px-8 py-3 font-black uppercase text-sm"
+            >
+              Report a scammer&apos;s wallet
+            </Link>
             <p className="text-xs text-zinc-500 font-inter mt-8">
               This guide is general information, not legal or financial advice.
             </p>

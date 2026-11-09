@@ -167,7 +167,11 @@ export default function DevicesRegistry() {
             {items.length === 0 && (
               <TableRow>
                 <TableCell colSpan={6} className="text-center py-10 text-slate-500">
-                  No devices found
+                  No devices yet. Devices appear once the{" "}
+                  <Link href="/dashboard/integrations/collector" className="text-indigo-700 hover:underline">
+                    device collector
+                  </Link>{" "}
+                  runs on your pages.
                 </TableCell>
               </TableRow>
             )}

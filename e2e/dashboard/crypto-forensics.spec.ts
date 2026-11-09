@@ -152,3 +152,40 @@ test.describe('Crypto forensics', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('Crypto forensics detail pages', () => {
+  test('a screening and a victim report each open on their own shareable page', async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = collectConsoleErrors(page);
+    await loginTenant(page);
+
+    // Screen a wallet so the recent list has an entry, then open its recorded result.
+    await page.goto('/dashboard/crypto');
+    const form = page.getByTestId('crypto-screen-form');
+    await form.getByLabel('Wallet address').fill(MULE, FIRST_VISIT);
+    await form.getByRole('button', { name: 'Screen' }).click();
+    await expect(page.getByTestId('crypto-verdict')).toBeVisible(FIRST_VISIT);
+    await page.goto('/dashboard/crypto');
+    await page.getByTestId('recent-screenings').getByRole('row').nth(1).getByRole('link').last().click(FIRST_VISIT);
+    const screening = page.getByTestId('crypto-screening-detail');
+    await expect(screening).toBeVisible(FIRST_VISIT);
+    await expect(screening).toContainText(/Recommended: /);
+
+    // File a report and open it.
+    const scammer = uniqueAddress('3');
+    await page.goto('/dashboard/crypto/reports');
+    await page.getByTestId('crypto-new-report').click(FIRST_VISIT);
+    const dialog = page.getByTestId('crypto-report-form');
+    await dialog.getByLabel('Scammer address').fill(scammer);
+    await dialog.getByLabel('What happened').fill('Fake support agent asked for a wallet transfer.');
+    await dialog.getByRole('button', { name: 'File report' }).click();
+    const row = page.getByTestId('crypto-reports-table').getByRole('row').filter({ hasText: scammer.slice(0, 10) });
+    await row.getByRole('link').first().click();
+    const detail = page.getByTestId('crypto-report-detail');
+    await expect(detail).toBeVisible(FIRST_VISIT);
+    await page.getByRole('button', { name: /Show/ }).click();
+    await expect(page.getByTestId('crypto-report-story')).toContainText('Fake support agent');
+
+    expect(errors).toEqual([]);
+  });
+});

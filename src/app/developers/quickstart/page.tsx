@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import {
   Zap,
   ArrowRight,
-  Copy,
   AlertTriangle,
   Lock,
   MessageSquare,
@@ -78,53 +77,48 @@ export default function QuickstartPage() {
                     <div className="p-10 font-mono text-sm leading-relaxed min-h-[400px]">
                        {activeStep === 1 && (
                          <div className="animate-in fade-in duration-500">
-                            <span className="text-zinc-600 italic"># Initialize with your institutional key</span>
-                            <div className="text-brand-lime mt-4">import <span className="text-white">DeepSense</span> from <span className="text-white">&apos;@deepsense/sdk&apos;</span>;</div>
+                            <span className="text-zinc-600 italic"># Keep your API key on your server</span>
                             <div className="mt-4">
-                               const ds = <span className="text-brand-lime">new</span> DeepSense(<span className="text-emerald-400">&quot;ds_live_0x8f2...&quot;</span>);
+                               <span className="text-brand-lime">export</span> DEEPSENSE_API_KEY=<span className="text-emerald-400">&quot;ds_test_…&quot;</span>
                             </div>
-                            <div className="mt-12 p-6 bg-brand-lime/5 border border-brand-lime/20 rounded-2xl flex justify-between items-center group">
-                               <span className="text-xs text-zinc-400">DS_LIVE_KEY_PROVISIONED</span>
-                               <Copy className="w-4 h-4 text-brand-lime cursor-pointer" />
+                            <div className="mt-6 text-zinc-600 italic"># Every request sends it as a bearer token</div>
+                            <div className="mt-2 text-zinc-400">Authorization: Bearer $DEEPSENSE_API_KEY</div>
+                            <div className="mt-12 p-6 bg-brand-lime/5 border border-brand-lime/20 rounded-2xl text-xs text-zinc-400">
+                               ds_test_ keys work on the sandbox, ds_live_ keys on production.
                             </div>
                          </div>
                        )}
                        {activeStep === 2 && (
                          <div className="animate-in fade-in duration-500">
-                            <span className="text-zinc-600 italic"># Ingest a transaction event</span>
-                            <div className="mt-4">
-                               await ds.ingest(<span className="text-emerald-400">&quot;payment.authorized&quot;</span>, {"{"}
-                            </div>
-                            <div className="pl-6 text-zinc-400">
-                               amount: <span className="text-brand-lime">250000</span>, <span className="text-zinc-600"># in cents</span>
-                            </div>
-                            <div className="pl-6 text-zinc-400">
-                               currency: <span className="text-emerald-400">&quot;NGN&quot;</span>,
-                            </div>
-                            <div className="pl-6 text-zinc-400">
-                               user_id: <span className="text-emerald-400">&quot;user_882j9&quot;</span>,
-                            </div>
-                            <div className="pl-6 text-zinc-400 italic">
-                               ip_address: <span className="text-emerald-400">&quot;197.210.64.120&quot;</span>
-                            </div>
-                            <div>{"}"});</div>
+                            <span className="text-zinc-600 italic"># Score a transaction as it happens</span>
+                            <div className="mt-4">POST /api/v1/transactions</div>
+                            <div className="mt-2 text-brand-lime">{"{"}</div>
+                            <div className="pl-6 text-zinc-400">&quot;account_id&quot;: <span className="text-emerald-400">&quot;&lt;customer id&gt;&quot;</span>,</div>
+                            <div className="pl-6 text-zinc-400">&quot;amount&quot;: <span className="text-emerald-400">&quot;2500.00&quot;</span>,</div>
+                            <div className="pl-6 text-zinc-400">&quot;currency&quot;: <span className="text-emerald-400">&quot;NGN&quot;</span>,</div>
+                            <div className="pl-6 text-zinc-400">&quot;transaction_type&quot;: <span className="text-emerald-400">&quot;transfer&quot;</span>,</div>
+                            <div className="pl-6 text-zinc-400">&quot;channel&quot;: <span className="text-emerald-400">&quot;mobile&quot;</span>,</div>
+                            <div className="pl-6 text-zinc-400">&quot;status&quot;: <span className="text-emerald-400">&quot;pending&quot;</span>,</div>
+                            <div className="pl-6 text-zinc-400">&quot;occurred_at&quot;: <span className="text-emerald-400">&quot;2026-11-09T10:23:40Z&quot;</span>,</div>
+                            <div className="pl-6 text-zinc-400 italic">&quot;idempotency_key&quot;: <span className="text-emerald-400">&quot;txn_882j9&quot;</span></div>
+                            <div className="text-brand-lime">{"}"}</div>
                          </div>
                        )}
                        {activeStep === 3 && (
                          <div className="animate-in fade-in duration-500">
-                            <span className="text-zinc-600 italic"># Response Handling</span>
+                            <span className="text-zinc-600 italic"># The decision comes back in the same response</span>
                             <div className="mt-4 text-brand-lime">{"{"}</div>
                             <div className="pl-6">
-                               <span className="text-white font-bold italic">&quot;decision&quot;:</span> <span className="text-emerald-400">&quot;APPROVED&quot;</span>,
+                               <span className="text-white font-bold italic">&quot;decision&quot;:</span> <span className="text-emerald-400">&quot;allow&quot;</span>,
                             </div>
                             <div className="pl-6">
-                               <span className="text-white font-bold italic">&quot;score&quot;:</span> <span className="text-brand-lime">0.04</span>,
+                               <span className="text-white font-bold italic">&quot;final_score&quot;:</span> <span className="text-brand-lime">0.04</span>,
                             </div>
                             <div className="pl-6">
-                               <span className="text-white font-bold italic">&quot;tags&quot;:</span> [<span className="text-emerald-400">&quot;trusted_device&quot;</span>, <span className="text-emerald-400">&quot;low_velocity&quot;</span>],
+                               <span className="text-white font-bold italic">&quot;triggered_rule_slugs&quot;:</span> [],
                             </div>
                             <div className="pl-6 text-zinc-500 italic pb-8">
-                               &quot;reason&quot;: &quot;Entity resolution matched verified user profile.&quot;
+                               &quot;idempotent_replay&quot;: false
                             </div>
                             <div className="text-brand-lime">{"}"}</div>
                          </div>

@@ -80,7 +80,7 @@ const TYPOLOGIES = [
   "Crypto ATM scams",
 ];
 
-const CHAINS = ["Bitcoin", "Ethereum", "BNB Smart Chain", "Polygon", "Arbitrum", "OP Mainnet", "Base", "Avalanche C-Chain", "Tron (labels and screening)"];
+const CHAINS = ["Bitcoin", "Ethereum", "BNB Smart Chain", "Polygon", "Arbitrum", "OP Mainnet", "Base", "Avalanche C-Chain", "Tron"];
 
 export default function CryptoSolutionPage() {
   return (

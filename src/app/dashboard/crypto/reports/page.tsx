@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -84,7 +85,11 @@ export default function CryptoReportsPage() {
               <TableBody>
                 {reports.data.items.map((report) => (
                   <TableRow key={report.id}>
-                    <TableCell className="text-xs">{new Date(report.created_at).toLocaleDateString()}</TableCell>
+                    <TableCell className="text-xs">
+                      <Link href={`/dashboard/crypto/reports/${report.id}`} className="text-indigo-700 hover:underline">
+                        {new Date(report.created_at).toLocaleDateString()}
+                      </Link>
+                    </TableCell>
                     <TableCell className="text-sm">{humanize(report.typology)}</TableCell>
                     <TableCell className="space-y-1">
                       {report.addresses

@@ -133,6 +133,7 @@ export default function Footer() {
         { name: "Trust Center", href: "/company/trust" },
         { name: "Compliance Center", href: "/resources/compliance-center" },
         { name: "Crypto Scam Guide", href: "/resources/crypto-scams" },
+        { name: "Report a Crypto Scam", href: "/report-crypto-scam" },
         { name: "Responsible AI Center", href: "/platform/privacy" }
       ]
     }

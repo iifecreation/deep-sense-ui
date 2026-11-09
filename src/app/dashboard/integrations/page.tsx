@@ -8,7 +8,7 @@ import {
   ShieldCheck,
   AlertTriangle,
   Code2,
-  Webhook,
+  Fingerprint, Webhook,
   Loader2,
   Network,
 } from "lucide-react";
@@ -82,6 +82,11 @@ export default function IntegrationsDashboard() {
           </p>
         </div>
         <div className="flex gap-2">
+          <Link href="/dashboard/integrations/collector">
+            <Button variant="outline" size="sm" className="font-semibold rounded-full shadow-sm">
+              <Fingerprint className="w-4 h-4 mr-2" /> Device collector
+            </Button>
+          </Link>
           <Link href="/dashboard/integrations/webhooks">
             <Button variant="outline" size="sm" className="font-semibold rounded-full shadow-sm">
               <Webhook className="w-4 h-4 mr-2" /> Webhooks

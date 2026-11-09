@@ -5,6 +5,7 @@ import type {
   CrossChainLinkRead,
   CryptoPolicyRead,
   FreezeRequestRead,
+  ServiceAddressChallengeRead,
   ServiceAddressRead,
   WatchCheckResult,
   WatchPage,
@@ -290,6 +291,10 @@ export const cryptoForensicsService = {
   declareServiceAddress: (body: { chain: string; address: string; kind: string; entity_name: string }) =>
     post<ServiceAddressRead>(`${BASE}/service-addresses`, body),
   removeServiceAddress: (id: string) => del<void>(`${BASE}/service-addresses/${enc(id)}`),
+  ownershipChallenge: (id: string) =>
+    post<ServiceAddressChallengeRead>(`${BASE}/service-addresses/${enc(id)}/ownership/challenge`),
+  proveOwnership: (id: string, signature: string) =>
+    post<ServiceAddressRead>(`${BASE}/service-addresses/${enc(id)}/ownership`, { signature }),
   freezeRequests: () => get<FreezeRequestRead[]>(`${BASE}/freeze-requests`),
   createFreezeRequest: (body: {
     chain: string;

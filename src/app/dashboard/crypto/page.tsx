@@ -123,7 +123,11 @@ export default function CryptoOverviewPage() {
                       </TableCell>
                       <TableCell className="text-xs">{(item.typologies ?? []).map(humanize).join(", ") || "—"}</TableCell>
                       <TableCell className="text-xs">{humanize(item.purpose)}</TableCell>
-                      <TableCell className="text-xs">{new Date(item.created_at).toLocaleString()}</TableCell>
+                      <TableCell className="text-xs">
+                        <Link href={`/dashboard/crypto/screenings/${item.id}`} className="text-indigo-700 hover:underline">
+                          {new Date(item.created_at).toLocaleString()}
+                        </Link>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

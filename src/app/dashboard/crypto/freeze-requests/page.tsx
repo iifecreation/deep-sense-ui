@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Loader2, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -13,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { LoadErrorCard } from "@/components/common/LoadErrorCard";
 import { AddressLink, CARD_TITLE, ChainSelect, CryptoHeader, OptionItems, useCryptoReference } from "@/components/crypto/CryptoShared";
 import { useAsyncResource } from "@/hooks/use-async-resource";
-import { cryptoForensicsService, humanize, type FreezeRequestRead } from "@/services/crypto-forensics.service";
+import { cryptoForensicsService, humanize, type FreezeRequestRead, type ServiceAddressRead } from "@/services/crypto-forensics.service";
 import { describeError } from "@/services/verification-flows.service";
 
 const STATUS_STYLES: Record<string, string> = {
@@ -24,6 +25,87 @@ const STATUS_STYLES: Record<string, string> = {
   released: "bg-slate-50 text-slate-600 border-slate-200",
   declined: "bg-red-50 text-red-700 border-red-200",
 };
+
+/** Sign a DeepSense challenge with the wallet to prove the institution controls it. */
+function OwnershipDialog({ address, onClose, onDone }: { address: ServiceAddressRead | null; onClose: () => void; onDone: () => Promise<void> }) {
+  const [challenge, setChallenge] = useState<{ message: string; format: string; expires_at: string } | null>(null);
+  const [signature, setSignature] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const start = async () => {
+    if (!address) return;
+    setBusy(true);
+    try {
+      setChallenge(await cryptoForensicsService.ownershipChallenge(address.id));
+    } catch (cause) {
+      toast.error(describeError(cause, "Could not create a challenge"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submit = async () => {
+    if (!address) return;
+    setBusy(true);
+    try {
+      await cryptoForensicsService.proveOwnership(address.id, signature.trim());
+      toast.success("Ownership proven: platform staff will see the signature when they review");
+      setChallenge(null);
+      setSignature("");
+      await onDone();
+      onClose();
+    } catch (cause) {
+      toast.error(describeError(cause, "The signature could not be verified"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={address !== null}
+      onOpenChange={(open) => {
+        if (!open) {
+          setChallenge(null);
+          setSignature("");
+          onClose();
+        }
+      }}
+    >
+      <DialogContent className="max-w-xl" data-testid="crypto-ownership-dialog">
+        <DialogHeader>
+          <DialogTitle>Prove you control this wallet</DialogTitle>
+          <DialogDescription>
+            Sign a one-time message with the wallet&apos;s key. Ethereum-family chains use <code>personal_sign</code> (MetaMask, Ledger,
+            Fireblocks…); Bitcoin uses &quot;Sign message&quot; in Bitcoin Core, Electrum or Sparrow. No funds move.
+          </DialogDescription>
+        </DialogHeader>
+        {!challenge ? (
+          <Button onClick={start} disabled={busy} className="rounded-full w-fit">
+            {busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />} Get message to sign
+          </Button>
+        ) : (
+          <div className="space-y-3">
+            <pre className="rounded-xl bg-neutral-950 text-neutral-100 text-xs p-3 whitespace-pre-wrap break-all" data-testid="crypto-ownership-message">
+              {challenge.message}
+            </pre>
+            <p className="text-xs text-muted-foreground">
+              Expires {new Date(challenge.expires_at).toLocaleTimeString()}. Paste the {challenge.format === "evm_personal_sign" ? "hex (0x…)" : "base64"} signature:
+            </p>
+            <Textarea aria-label="Signature" rows={3} className="font-mono text-xs" value={signature} onChange={(e) => setSignature(e.target.value)} />
+          </div>
+        )}
+        <DialogFooter>
+          {challenge && (
+            <Button onClick={submit} disabled={busy || signature.trim().length < 40} className="rounded-full">
+              {busy && <Loader2 className="h-4 w-4 mr-1 animate-spin" />} Verify signature
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 function StatusBadge({ status }: { status: string }) {
   return <Badge className={`rounded-full border text-[10px] uppercase ${STATUS_STYLES[status] ?? ""}`}>{humanize(status)}</Badge>;
@@ -69,6 +151,7 @@ function RespondBox({ request, onDone }: { request: FreezeRequestRead; onDone: (
 }
 
 export default function CryptoFreezeRequestsPage() {
+  const [proving, setProving] = useState<ServiceAddressRead | null>(null);
   const reference = useCryptoReference();
   const requests = useAsyncResource(() => cryptoForensicsService.freezeRequests(), "crypto-freeze-requests", { label: "freeze requests" });
   const addresses = useAsyncResource(() => cryptoForensicsService.serviceAddresses(), "crypto-service-addresses", { label: "service addresses" });
@@ -211,10 +294,20 @@ export default function CryptoFreezeRequestsPage() {
                     </TableCell>
                     <TableCell className="text-xs">{humanize(a.kind)}</TableCell>
                     <TableCell className="text-sm">{a.entity_name}</TableCell>
-                    <TableCell>
+                    <TableCell className="space-x-1 whitespace-nowrap">
                       {a.verified_at ? <Badge className="rounded-full bg-emerald-50 text-emerald-700 border-emerald-200">Verified</Badge> : <Badge variant="outline">Awaiting verification</Badge>}
+                      {a.ownership_proven_at && (
+                        <Badge variant="outline" className="rounded-full" title={`Signature verified ${new Date(a.ownership_proven_at).toLocaleString()}`}>
+                          <ShieldCheck className="h-3 w-3 mr-1" /> Ownership proven
+                        </Badge>
+                      )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {!a.ownership_proven_at && a.chain !== "tron" && (
+                        <Button size="sm" variant="outline" onClick={() => setProving(a)} aria-label="Prove ownership">
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
                       <Button
                         size="sm"
                         variant="ghost"
@@ -238,6 +331,7 @@ export default function CryptoFreezeRequestsPage() {
           )}
         </CardContent>
       </Card>
+      <OwnershipDialog address={proving} onClose={() => setProving(null)} onDone={() => addresses.refetch()} />
     </div>
   );
 }
