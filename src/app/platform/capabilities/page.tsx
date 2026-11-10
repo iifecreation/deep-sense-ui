@@ -149,6 +149,7 @@ export default function PlatformCapabilitiesPage() {
                       </div>
 
                       {/* Config parameters */}
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300/80 mb-3">Illustrative simulation · not live data</p>
                       <div className="grid grid-cols-3 gap-4 text-[10px] mb-6">
                         <div className="p-3 bg-black/40 border border-white/5 rounded-xl space-y-1">
                           <span className="text-zinc-500 block uppercase">Operational State</span>
@@ -432,10 +433,10 @@ export default function PlatformCapabilitiesPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 text-left w-full">
               {[
                 { cat: "Payments & Banking", items: ["Stripe", "Adyen", "Flutterwave", "Paystack", "Visa", "Mastercard"] },
-                { cat: "Cloud & Infrastructure", items: ["AWS", "Azure", "GCP", "Snowflake", "Databricks"] },
+                { cat: "Cloud & Secrets", items: ["AWS Secrets Manager", "Docker", "PostgreSQL", "Redis"] },
                 { cat: "Security & SIEM", items: ["Splunk", "Sentinel", "CrowdStrike", "Okta", "Palo Alto"] },
                 { cat: "Enterprise Systems", items: ["Salesforce", "SAP", "Oracle", "ServiceNow", "Workday"] },
-                { cat: "Data Streaming", items: ["Kafka", "RabbitMQ", "Pub/Sub", "Kinesis"] }
+                { cat: "Data Streaming", items: ["Kafka (event publishing)", "Signed webhooks", "Splunk", "Microsoft Sentinel"] }
               ].map((item, idx) => (
                 <div key={idx} className="bg-white border border-gray-100 p-8 rounded-[36px] flex flex-col justify-between shadow-xs">
                   <div>

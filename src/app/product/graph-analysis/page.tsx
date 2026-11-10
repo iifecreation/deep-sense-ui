@@ -104,7 +104,7 @@ export default function GraphAnalysis() {
            <div className="max-w-[1440px] mx-auto px-8 relative z-10">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
                  {[
-                   { l: "Sub-Second Traversal", d: "Search across 10B+ edges in less than 200ms.", i: <Zap /> },
+                   { l: "Path Explanations", d: "See how two accounts connect: shared devices, cards, addresses and counterparties.", i: <Zap /> },
                    { l: "Automated Labeling", d: "ML-driven classification of network roles within a ring.", i: <History /> },
                    { l: "API-Integrated", d: "Access full graph context via REST for custom workflows.", i: <Layers /> }
                  ].map((it, i) => (
@@ -126,9 +126,9 @@ export default function GraphAnalysis() {
               <h2 className="text-4xl lg:text-7xl font-bold uppercase italic tracking-tighter mb-24 font-manrope underline decoration-zinc-200 decoration-8 underline-offset-16 max-w-[800px] mx-auto">Graph Scale.</h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
                  {[
-                   { v: "10B+", l: "Relationships Mapped", i: <Search /> },
-                   { v: "<200ms", l: "Average Query Latency", i: <Zap /> },
-                   { v: "95%", l: "Coordinate Ring Coverage", i: <CheckCircle2 /> }
+                   { v: "Rings", l: "Fraud Rings Detected", i: <Search /> },
+                   { v: "Paths", l: "Explained Connections", i: <Zap /> },
+                   { v: "Shared", l: "Devices, Cards, Addresses", i: <CheckCircle2 /> }
                  ].map((m, i) => (
                    <div key={i} className="p-12 bg-white border border-gray-100 rounded-[56px] shadow-sm hover:shadow-xl transition-all">
                       <div className="text-neutral-900 mb-8 flex justify-center">{m.i}</div>

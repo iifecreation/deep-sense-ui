@@ -120,7 +120,7 @@ export default function PaymentFraudPage() {
               <div className="order-2 lg:order-1 font-manrope italic pr-12 pr-6">
                   {[
                     { t: "Network Graph Detection", d: "Identify clusters of related accounts and merchants used in coordinated fraud ring attacks.", i: <Network /> },
-                    { t: "Authorization Integrity", d: "Perform sub-millisecond risk checks during the payment authorization flow without adding latency.", i: <Zap /> },
+                    { t: "Authorization Integrity", d: "Run risk checks inline in the payment authorization flow and act on the decision before you approve.", i: <Zap /> },
                     { t: "Settlement Risk Hold", d: "Automatically trigger holds on high-risk settlements to prevent capital flight and bust-out loss.", i: <Building /> }
                   ].map((it, i) => (
                     <div key={i} className="flex gap-8 group font-manrope italic mb-10 last:mb-0">

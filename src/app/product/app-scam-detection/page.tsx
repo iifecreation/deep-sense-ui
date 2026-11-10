@@ -725,14 +725,14 @@ export default function APPScamDetectionPage() {
         {/* ================= SECTION 11: ANALYTICS & REPORTING ================= */}
         <section className="py-28 px-6 md:px-12 lg:px-24 bg-white border-b border-gray-100">
           <div className="max-w-[1440px] mx-auto text-center flex flex-col items-center">
-            <span className="text-zinc-400 font-manrope text-xs font-extrabold uppercase tracking-widest mb-6 block">Command Center Metrics</span>
+            <span className="text-zinc-400 font-manrope text-xs font-extrabold uppercase tracking-widest mb-6 block">Command Center Metrics · example dashboard, illustrative figures</span>
             <h2 className="text-4xl md:text-5xl font-bold font-manrope text-neutral-900 leading-tight mb-20">
               Measure Scam Exposure and Intervention Effectiveness.
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-left w-full">
               {[
-                { title: "Losses Prevented This Month", count: "$1.48M" },
+                { title: "Losses Prevented This Month", count: "Tracked" },
                 { title: "Intervention Acceptance Rate", count: "94.2%" },
                 { title: "Confirmed Mule Clusters Found", count: "38 Clusters" },
                 { title: "False-Positive Rate", count: "0.14%" }

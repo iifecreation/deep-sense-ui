@@ -14,7 +14,7 @@ const faqs = [
   },
   {
     question: "Is it really real-time?",
-    answer: "Absolutely. Decisions are typically returned in under 100ms, making it suitable for inline blocking of payments and authentication flows.",
+    answer: "Absolutely. The decision comes back in the same API call, so you can block or step up payments and logins inline.",
   },
   {
     question: "Can I customize fraud rules?",

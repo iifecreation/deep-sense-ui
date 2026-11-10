@@ -4,36 +4,37 @@ import React from "react";
 import Image from "next/image";
 import Navbar from "@/components/landing-page/Navbar";
 import Footer from "@/components/landing-page/Footer";
-import {
-  ArrowRight,
-  Target,
-} from "lucide-react";
+import { Target } from "lucide-react";
 
+// Example deployments: how a team would set DeepSense up and what it should measure. These are
+// illustrative scenarios, not customer results; real case studies are added only with customer approval.
 const caseStudies = [
   {
-    org: "Global Fintech Lead",
+    org: "Digital wallet",
     industry: "Payments / Banking",
-    problem: "Rising chargeback rates and account takeover attempts on their high-risk digital wallet product.",
-    solution: "Integrated Deep Sense real-time scoring and device intelligence across the entire payment pipeline.",
+    problem: "Rising chargebacks and account takeovers on a high-risk digital wallet.",
+    solution:
+      "Score every payment with POST /transactions, add the browser collector on login and checkout for device and bot signals, and route review decisions to case management.",
     results: [
-      { l: "Reduced Fraud", v: "42%" },
-      { l: "Detection Speed", v: "<12ms" },
-      { l: "False Positives", v: "-15%" }
+      { l: "Measure", v: "Chargeback rate" },
+      { l: "Measure", v: "Takeover attempts blocked" },
+      { l: "Measure", v: "False-positive rate" },
     ],
-    image: "https://images.unsplash.com/photo-1563986768609-322da13575f3?q=80&w=2670&auto=format&fit=crop"
+    image: "https://images.unsplash.com/photo-1563986768609-322da13575f3?q=80&w=2670&auto=format&fit=crop",
   },
   {
-    org: "Next-Gen E-Commerce",
+    org: "Online marketplace",
     industry: "Consumer Tech",
-    problem: "High abandonment due to legacy fraud friction. Needed a silent detection layer for account security.",
-    solution: "Switched to Deep Sense's behavioral monitoring API for account logins and checkout flows.",
+    problem: "Checkout friction from legacy fraud rules, and bots creating accounts.",
+    solution:
+      "Use behavioural session scores and device flags to challenge only risky sessions, and simulate rule changes on past traffic before enforcing them.",
     results: [
-      { l: "Checkout Conversion", v: "+18%" },
-      { l: "Blocked Bot Traffic", v: "99.2%" },
-      { l: "User Support Volume", v: "-30%" }
+      { l: "Measure", v: "Checkout conversion" },
+      { l: "Measure", v: "Bot sign-ups stopped" },
+      { l: "Measure", v: "Manual review volume" },
     ],
-    image: "https://images.unsplash.com/photo-1556742049-ed1f440ea90e?q=80&w=2670&auto=format&fit=crop"
-  }
+    image: "https://images.unsplash.com/photo-1556742049-ed1f440ea90e?q=80&w=2670&auto=format&fit=crop",
+  },
 ];
 
 export default function CaseStudiesPage() {
@@ -48,14 +49,14 @@ export default function CaseStudiesPage() {
           <div className="max-w-[1100px] mx-auto relative z-10 text-center">
              <div className="inline-flex items-center gap-2 px-3 py-1 bg-neutral-900 rounded-full text-brand-lime text-[11px] font-bold uppercase tracking-widest mb-10 shadow-2xl">
                <Target className="w-3.5 h-3.5" />
-               Real-World Impact
+               Example Deployments
              </div>
              <h1 className="text-6xl lg:text-9xl font-bold leading-[0.95] mb-10 tracking-tight text-neutral-900 uppercase italic">
-               Proven <br />
-               <span className="text-zinc-300 italic">Fraud Resilience.</span>
+               How Teams <br />
+               <span className="text-zinc-300 italic">Deploy DeepSense.</span>
              </h1>
              <p className="text-xl text-zinc-500 font-inter leading-relaxed max-w-[800px] mx-auto mb-14 italic text-center">
-                Learn how global leaders across fintech, payments, and consumer tech use Deep Sense to out-detect financial crime.
+                Example scenarios showing how a fraud team would set up DeepSense and which numbers to track. They are illustrations, not customer results.
              </p>
           </div>
         </section>
@@ -88,15 +89,12 @@ export default function CaseStudiesPage() {
                             <div className="relative z-10 grid grid-cols-1 md:row gap-12 justify-between">
                                {study.results.map((res, j) => (
                                  <div key={j} className="text-center md:text-left">
-                                    <div className="text-4xl lg:text-6xl font-black italic text-brand-lime mb-2 italic tracking-tighter">{res.v}</div>
+                                    <div className="text-2xl lg:text-3xl font-black italic text-brand-lime mb-2 italic tracking-tighter">{res.v}</div>
                                     <div className="text-[10px] font-bold uppercase tracking-widest text-white/30 italic">{res.l}</div>
                                  </div>
                                ))}
                             </div>
                          </div>
-                         <button className="flex items-center gap-4 text-xs font-bold uppercase tracking-widest text-neutral-900 group-hover:gap-8 transition-all italic">
-                            Read Full Case Study <ArrowRight className="w-5 h-5 text-brand-lime" />
-                         </button>
                       </div>
 
                       <div className="order-1 lg:order-2 relative h-[500px] lg:h-[800px] rounded-[100px] overflow-hidden group-hover:scale-[1.02] transition-transform duration-1000 shadow-2xl">
@@ -122,7 +120,7 @@ export default function CaseStudiesPage() {
               <div className="absolute inset-0 bg-neutral-900 rounded-[80px] scale-x-0 group-hover:scale-x-100 transition-transform duration-1000 origin-left pointer-events-none" />
               <div className="relative z-10 space-y-12 transition-colors duration-1000 group-hover:text-white">
                  <h2 className="text-4xl md:text-8xl font-bold tracking-tighter leading-none italic uppercase font-manrope">Stop Fraud <br />Scaling With You.</h2>
-                 <p className="text-xl md:text-2xl mb-12 max-w-[600px] mx-auto opacity-70 tracking-tight leading-relaxed font-manrope italic">Real results are just an integration away. Let&apos;s build your detection pipeline.</p>
+                 <p className="text-xl md:text-2xl mb-12 max-w-[600px] mx-auto opacity-70 tracking-tight leading-relaxed font-manrope italic">Start in the sandbox and measure the results on your own traffic. Let&apos;s build your detection pipeline.</p>
                  <div className="flex flex-col sm:flex-row gap-8 justify-center">
                     <button className="px-14 py-7 bg-neutral-900 text-white rounded-full font-bold text-xl hover:scale-110 transition-all shadow-2xl font-manrope group-hover:bg-white group-hover:text-black hover:bg-brand-lime transition-all">
                       Request Demo

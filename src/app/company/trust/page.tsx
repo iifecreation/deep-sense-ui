@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { LiveHealth } from "@/components/landing-page/LiveHealth";
 import {
   ShieldCheck,
   Lock,
@@ -51,22 +52,24 @@ export default function TrustCenterPage() {
   }, []);
 
   // Interactive Architecture Diagram state
-  const [selectedArchComponent, setSelectedArchComponent] = useState<string>("WAF Layer");
+  const [selectedArchComponent, setSelectedArchComponent] = useState<string>("Tenant Isolation");
 
+  // Controls the platform actually implements (each one is in the code and covered by tests).
   const archComponents = [
-    { name: "Global Edge Routing", desc: "Multi-region Anycast DNS & DDoS mitigation shielding all ingress traffic.", latency: "12ms", status: "Active" },
-    { name: "WAF Layer", desc: "Advanced web application firewall filtering OWASP Top 10 & zero-day exploits.", latency: "8ms", status: "Active" },
-    { name: "API Gateway", desc: "Rate limiting, TLS 1.3 termination, and strict schema validation.", latency: "15ms", status: "Active" },
-    { name: "Authentication Layer", desc: "Zero-trust identity verification, MFA enforcement, and token issuance.", latency: "22ms", status: "Active" },
-    { name: "Fraud Intelligence Engine", desc: "Real-time scoring evaluating device fingerprinting, behavioral biometrics & velocity.", latency: "35ms", status: "Active" },
-    { name: "AI Orchestration Systems", desc: "Coordinating LLM reasoning, explainability generation, and guardrail enforcement.", latency: "45ms", status: "Active" },
-    { name: "Graph Intelligence Cluster", desc: "In-memory graph analytics mapping entity relationships and collaborative risk rings.", latency: "28ms", status: "Active" },
-    { name: "Event Streaming Pipeline", desc: "Apache Kafka backbone ensuring guaranteed exactly-once delivery of telemetry.", latency: "5ms", status: "Active" },
-    { name: "Operational Analytics Layer", desc: "ClickHouse columnar storage powering real-time CISO dashboards & reporting.", latency: "18ms", status: "Active" },
-    { name: "Governance Engine", desc: "Continuous policy enforcement, data residency routing, and retention pruning.", latency: "10ms", status: "Active" },
-    { name: "Audit Logging Infrastructure", desc: "Immutable, cryptographically verifiable append-only ledger for all platform actions.", latency: "14ms", status: "Active" },
-    { name: "Regional Failover Systems", desc: "Hot-standby clusters across AWS, GCP, and Azure ensuring 99.95% availability.", latency: "0ms", status: "Standby" }
+    { name: "HTTPS & Security Headers", desc: "TLS everywhere, HSTS, a strict Content Security Policy and no framing by other sites.", latency: "Edge", status: "Active" },
+    { name: "Rate Limiting", desc: "Per user, API key and IP address, backed by Redis; throttled clients are told when to retry.", latency: "API", status: "Active" },
+    { name: "Authentication Layer", desc: "Short-lived RS256 tokens in httpOnly cookies, two-factor sign-in, and scoped API keys with IP allowlists and expiry.", latency: "API", status: "Active" },
+    { name: "Authorization", desc: "Role-based permissions per module, and services switched on per organisation.", latency: "API", status: "Active" },
+    { name: "Tenant Isolation", desc: "Every query is scoped to the caller's organisation, with regression tests for cross-tenant access.", latency: "Data", status: "Active" },
+    { name: "Field-Level Encryption", desc: "Identity details, victim stories and reporter contacts encrypted with versioned keys held outside the database.", latency: "Data", status: "Active" },
+    { name: "Fraud Intelligence Engine", desc: "Rules, detectors and models over transactions, devices, behaviour and wallets, with the reasons behind every score.", latency: "Scoring", status: "Active" },
+    { name: "Graph Intelligence", desc: "Entity relationships, shared devices and fraud rings across customers and transactions.", latency: "Scoring", status: "Active" },
+    { name: "Background Workers", desc: "Durable queues for screening, webhooks, monitoring and retention; interrupted work is re-run, not lost.", latency: "Workers", status: "Active" },
+    { name: "Audit Logging", desc: "Administrative actions and sensitive reads recorded with actor, resource and request id.", latency: "Audit", status: "Active" },
+    { name: "Separate Runtimes", desc: "Sandbox and production run on separate databases; API keys only work on their own runtime.", latency: "Runtime", status: "Active" },
+    { name: "Signed Webhooks & Outbound Allowlist", desc: "HMAC-signed webhooks with timestamps, verified callbacks, and provider calls only to approved hosts.", latency: "Network", status: "Active" },
   ];
+
 
   // Interactive AI Governance Dashboard state
   const [selectedAIWidget, setSelectedAIWidget] = useState<string>("Confidence Scoring");
@@ -133,7 +136,7 @@ export default function TrustCenterPage() {
           <div className="max-w-[1440px] mx-auto grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-6 text-center">
             <div className="space-y-1 border-r border-white/5 last:border-r-0 pr-4">
               <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block font-mono">Platform Availability</span>
-              <p className="text-lg md:text-xl font-black text-white italic">99.95%</p>
+              <p className="text-lg md:text-xl font-black text-white italic">Health-checked</p>
             </div>
             <div className="space-y-1 border-r border-white/5 last:border-r-0 pr-4">
               <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block font-mono">Security Monitoring</span>
@@ -145,7 +148,7 @@ export default function TrustCenterPage() {
             </div>
             <div className="space-y-1 border-r border-white/5 last:border-r-0 pr-4">
               <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block font-mono">Encryption Coverage</span>
-              <p className="text-lg md:text-xl font-black text-white italic">100%</p>
+              <p className="text-lg md:text-xl font-black text-white italic">Sensitive fields</p>
             </div>
             <div className="space-y-1 border-r border-white/5 last:border-r-0 pr-4">
               <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block font-mono">AI Gov Monitoring</span>
@@ -354,7 +357,7 @@ export default function TrustCenterPage() {
                   { title: "Governance Logging", desc: "Audit-ready traceability with immutable append-only ledger storage." },
                   { title: "AI Security Controls", desc: "AI infrastructure isolation, prompt guardrails, and model weight protection." },
                   { title: "DDoS Mitigation", desc: "Multi-terabit edge filtering absorbing volumetric and application attacks." },
-                  { title: "Automated Compliance", desc: "Continuous control mapping verifying SOC2, ISO 27001, and GDPR alignment." }
+                  { title: "Compliance Mapping", desc: "Map your controls and evidence to SOC 2, ISO 27001 and GDPR in the GRC module." }
                 ].map((item, idx) => (
                   <div key={idx} className="bg-zinc-50 border border-zinc-200 rounded-2xl p-6 space-y-3 hover:border-neutral-900 transition-all">
                     <div className="w-10 h-10 bg-white border border-zinc-200 rounded-xl flex items-center justify-center text-neutral-900 shadow-sm">
@@ -537,11 +540,11 @@ export default function TrustCenterPage() {
               <div className="pt-8 border-t border-white/10 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
                 <div className="space-y-1 border-r border-white/5 last:border-r-0 pr-4">
                   <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block font-mono">AI Decisions Reviewed</span>
-                  <p className="text-xl font-black text-white italic font-mono">98.4%</p>
+                  <p className="text-xl font-black text-white italic font-mono">Explained</p>
                 </div>
                 <div className="space-y-1 border-r border-white/5 last:border-r-0 pr-4">
                   <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block font-mono">Gov Approval Coverage</span>
-                  <p className="text-xl font-black text-brand-lime italic font-mono">100%</p>
+                  <p className="text-xl font-black text-brand-lime italic font-mono">Audited</p>
                 </div>
                 <div className="space-y-1 border-r border-white/5 last:border-r-0 pr-4">
                   <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block font-mono">Explainability Trace</span>
@@ -578,14 +581,14 @@ export default function TrustCenterPage() {
             {/* Compliance Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               {[
-                { framework: "GDPR", status: "Supported", desc: "Full compliance with EU Data Protection requirements, DPA availability, and Article 30 record keeping." },
-                { framework: "SOC 2 Type II", status: "Supported", desc: "Continuous automated auditing of Security, Availability, and Confidentiality trust principles." },
-                { framework: "ISO 27001", status: "Supported", desc: "Information Security Management System (ISMS) certified across all global operational facilities." },
-                { framework: "PCI DSS", status: "Operational Support", desc: "Secure tokenization and infrastructure isolation supporting Level 1 merchant transaction flows." },
+                { framework: "GDPR", status: "Supported", desc: "Data processing agreement, configurable retention, data export and deletion tools, and audit logs that support Article 30 record keeping." },
+                { framework: "SOC 2", status: "Supported", desc: "Access control, audit logging, encryption and change history that support SOC 2 security and confidentiality criteria. Ask us for our current audit status." },
+                { framework: "ISO 27001", status: "Supported", desc: "Technical controls that support an information security management system: access control, logging, encryption and secure configuration." },
+                { framework: "PCI DSS", status: "Operational Support", desc: "Encryption, access control and tenant isolation that support PCI DSS programmes for the payment data you send." },
                 { framework: "AML Governance", status: "Supported", desc: "Automated KYC/KYB, sanction screening, and suspicious activity report (SAR) generation logic." },
-                { framework: "AI Governance", status: "Supported", desc: "Alignment with EU AI Act, NIST AI RMF, and automated explainability documentation pipelines." },
+                { framework: "AI Governance", status: "Supported", desc: "Explanations for every score, analyst feedback loops and simulations before rule changes, supporting EU AI Act and NIST AI RMF programmes." },
                 { framework: "Privacy-by-Design", status: "Enabled", desc: "Default operational minimization, configurable retention pruning, and strict tenant boundary controls." },
-                { framework: "Auditability", status: "Full Platform", desc: "Cryptographically verifiable append-only ledger logging every administrative and analytical action." }
+                { framework: "Auditability", status: "Full Platform", desc: "Audit log of administrative actions and sensitive reads, with actor, resource and request id." }
               ].map((item, idx) => (
                 <div key={idx} className="bg-zinc-50 border border-zinc-200 rounded-3xl p-8 space-y-4 flex flex-col justify-between hover:border-neutral-900 transition-all">
                   <div className="space-y-3">
@@ -641,77 +644,17 @@ export default function TrustCenterPage() {
             <div className="space-y-4 text-center max-w-3xl mx-auto">
               <div className="inline-flex items-center gap-2 px-3 py-1 bg-white border border-zinc-200 rounded-full text-neutral-900 text-[10px] font-extrabold uppercase tracking-widest shadow-sm">
                 <Activity className="w-3.5 h-3.5 text-brand-lime" />
-                <span>REAL-TIME OBSERVABILITY</span>
+                <span>LIVE STATUS</span>
               </div>
               <h2 className="text-3xl md:text-5xl font-black tracking-tight uppercase italic text-neutral-900">
                 Operational Status & <span className="text-emerald-600">Infrastructure Health.</span>
               </h2>
               <p className="text-zinc-500 text-sm md:text-base font-inter leading-relaxed italic">
-                DeepSense maintains continuous public transparency regarding platform uptime, API latency, and regional infrastructure health.
+                The live readiness of the DeepSense API, straight from its health check.
               </p>
             </div>
 
-            {/* Widget Container */}
-            <div className="bg-white border border-zinc-200 rounded-[32px] p-8 md:p-12 shadow-xl space-y-12">
-              
-              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b border-zinc-100 pb-8">
-                <div>
-                  <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block font-mono">Global Infrastructure Map & Telemetry</span>
-                  <h3 className="text-2xl font-black italic uppercase tracking-tight text-neutral-900 mt-1">All Systems Operational</h3>
-                </div>
-                <div className="flex items-center gap-3 bg-emerald-50 border border-emerald-200 px-5 py-2.5 rounded-full text-xs font-bold text-emerald-800 shadow-sm font-mono">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-                  <span>99.99% Current SLA Uptime</span>
-                </div>
-              </div>
-
-              {/* Status Cards Grid */}
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
-                {[
-                  { service: "APIs", status: "Operational", uptime: "100%", latency: "12ms" },
-                  { service: "Fraud Scoring", status: "Operational", uptime: "99.99%", latency: "35ms" },
-                  { service: "AI Intelligence", status: "Operational", uptime: "100%", latency: "45ms" },
-                  { service: "Authentication", status: "Operational", uptime: "100%", latency: "22ms" },
-                  { service: "Webhooks", status: "Operational", uptime: "99.98%", latency: "15ms" },
-                  { service: "Reporting Infra", status: "Operational", uptime: "100%", latency: "18ms" }
-                ].map((stat, sIdx) => (
-                  <div key={sIdx} className="bg-zinc-50 border border-zinc-200 rounded-2xl p-6 space-y-4 flex flex-col justify-between">
-                    <div className="space-y-1">
-                      <span className="text-xs font-extrabold uppercase tracking-tight text-neutral-900 block">{stat.service}</span>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 font-mono flex items-center gap-1">
-                        <Check className="w-3 h-3" /> {stat.status}
-                      </span>
-                    </div>
-                    <div className="pt-3 border-t border-zinc-200 flex items-center justify-between text-[11px] font-mono">
-                      <span className="text-zinc-500">Uptime: <strong className="text-neutral-900">{stat.uptime}</strong></span>
-                      <span className="text-zinc-500">{stat.latency}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Global Map Simulation strip */}
-              <div className="p-8 bg-neutral-900 rounded-2xl text-white flex flex-col md:flex-row justify-between items-center gap-6 border border-white/10 shadow-lg">
-                <div className="space-y-2 max-w-lg">
-                  <div className="flex items-center gap-2 text-brand-lime text-xs font-extrabold uppercase tracking-widest font-mono">
-                    <Globe className="w-4 h-4" />
-                    <span>Multi-Region Active-Active Routing</span>
-                  </div>
-                  <p className="text-sm text-zinc-300 font-inter leading-relaxed">
-                    Traffic is automatically balanced across distributed edge locations (US-East, US-West, EU-Central, AP-Southeast) ensuring zero operational downtime during regional carrier outages.
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-4">
-                  <Link 
-                    href="/legal/sla" 
-                    className="px-6 py-3 bg-brand-lime hover:bg-brand-lime-hover text-neutral-900 rounded-full font-bold text-xs uppercase tracking-wider transition-all text-center"
-                  >
-                    View Historical Uptime
-                  </Link>
-                </div>
-              </div>
-
-            </div>
+            <LiveHealth />
 
           </div>
         </section>

@@ -77,7 +77,7 @@ export default function HowItWorks() {
            <div className="max-w-[1440px] mx-auto px-8 grid grid-cols-1 lg:grid-cols-2 gap-32 items-center">
               <div className="space-y-12">
                  <h2 className="text-4xl lg:text-7xl font-bold uppercase italic tracking-tighter leading-tight underline decoration-zinc-100 decoration-8 underline-offset-16 font-manrope text-neutral-900">01. Real-Time Ingestion.</h2>
-                 <p className="text-xl text-zinc-500 font-inter italic max-w-[500px]">Deep Sense ingests billions of events per second with sub-5ms latency. Every data point is encrypted at the source and processed in memory.</p>
+                 <p className="text-xl text-zinc-500 font-inter italic max-w-[500px]">Send transactions, logins and onboarding events through the API or the browser collector. Sensitive personal data is encrypted before it is stored.</p>
                  <div className="space-y-6">
                     {[
                       { l: "High Throughput", d: "Designed for web-scale transaction volumes." },
@@ -129,9 +129,9 @@ export default function HowItWorks() {
 
               <div className="space-y-12 order-1 lg:order-2">
                  <h2 className="text-4xl lg:text-7xl font-bold uppercase italic tracking-tighter leading-tight underline decoration-zinc-200 decoration-8 underline-offset-16 font-manrope text-neutral-900">02. Global Intelligence.</h2>
-                 <p className="text-xl text-zinc-500 font-inter italic max-w-[500px]">We enrich every event with signals from over 5 billion monitored devices and 100M+ known malicious actors.</p>
+                 <p className="text-xl text-zinc-500 font-inter italic max-w-[500px]">We enrich each event with device and behaviour signals, IP intelligence, sanctions and watch lists, and what we already know about the accounts involved.</p>
                  <div className="flex gap-6">
-                    <div className="text-neutral-900 font-black italic text-5xl">5B+</div>
+                    <div className="text-neutral-900 font-black italic text-5xl">Signals</div>
                     <div className="text-[10px] font-bold uppercase text-zinc-300 tracking-[0.3em] self-center">Monitored Signals</div>
                  </div>
               </div>
@@ -144,7 +144,7 @@ export default function HowItWorks() {
            <div className="max-w-[1440px] mx-auto px-8 relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-32 items-center">
               <div className="space-y-12">
                  <h2 className="text-4xl lg:text-7xl font-bold uppercase italic tracking-tighter leading-tight underline decoration-brand-lime/20 decoration-8 underline-offset-16 font-manrope">03. Neural Scoring.</h2>
-                 <p className="text-xl text-white/40 font-inter italic max-w-[500px]">Our deep learning models analyze thousands of feature vectors to produce a weighted risk score in less than 35ms.</p>
+                 <p className="text-xl text-white/40 font-inter italic max-w-[500px]">Rules, detectors and models combine those signals into a risk score, with the reasons behind it, in the same call.</p>
                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                     {[
                       { l: "Behavioral Biometrics", d: "Typing, mouse speed, and flow." },

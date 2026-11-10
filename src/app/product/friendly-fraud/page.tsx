@@ -207,7 +207,7 @@ export default function FriendlyFraudPage() {
                     </div>
 
                     <div className="pt-6 border-t border-white/5 mt-6 flex justify-between text-[10px] text-zinc-500">
-                      <span>Representment Success Rate: 84.8% baseline avg</span>
+                      <span>Representment outcome: tracked per case</span>
                       <span>Visa/Mastercard 3DS Sync Active</span>
                     </div>
                   </div>

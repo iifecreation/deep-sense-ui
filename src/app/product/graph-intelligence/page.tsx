@@ -521,7 +521,7 @@ export default function GraphIntelligencePage() {
                 { title: "Transaction Scoring", desc: "Block transfers linked to mule networks or suspicious beneficiaries." },
                 { title: "Onboarding Risk Analysis", desc: "Detect applicants connected to duplicate identities or known fraud clusters." },
                 { title: "Session Risk Enforcement", desc: "Identify accounts linked to compromised mobile device infrastructure." },
-                { title: "Payment Gateways Risk Check", desc: "Analyze merchant and terminal relationships in under 100ms during authorization." },
+                { title: "Payment Gateways Risk Check", desc: "Analyze merchant and terminal relationships inline during authorization." },
                 { title: "Procurement Collusion Checks", desc: "Reveal suspicious vendor relationships and invoice abuse dynamically." }
               ].map((useCase, idx) => (
                 <div key={idx} className="bg-white border border-gray-100 p-8 rounded-[36px] flex flex-col gap-4 shadow-xs">

@@ -147,6 +147,7 @@ export default function PlatformIntegrationsPage() {
                       </div>
 
                       {/* Configurations */}
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300/80 mb-3">Illustrative simulation · not live data</p>
                       <div className="grid grid-cols-3 gap-4 text-[10px] mb-6">
                         <div className="p-3 bg-black/40 border border-white/5 rounded-xl space-y-1">
                           <span className="text-zinc-500 block uppercase">Integration Scope</span>
@@ -287,7 +288,7 @@ export default function PlatformIntegrationsPage() {
                 { title: "Payment Infrastructure", desc: "Connect payment gateways, banking systems, card processors, wallet ecosystems, settlement infrastructure, and transaction intelligence platforms." },
                 { title: "Identity & Access", desc: "Integrate Okta, Azure AD, Auth0, SSO providers, MFA systems, and enterprise IAM infrastructure." },
                 { title: "SIEM & Security Connectivity", desc: "Support Splunk, Microsoft Sentinel, QRadar, CrowdStrike, Palo Alto, and enterprise security tooling." },
-                { title: "Cloud & Data Infrastructure", desc: "Integrate AWS, Azure, GCP, Snowflake, Databricks, Kafka, Kinesis, and Pub/Sub." },
+                { title: "Cloud & Data Infrastructure", desc: "Publish decision events to Kafka, export to Splunk or Microsoft Sentinel, and keep secrets in AWS Secrets Manager." },
                 { title: "CRM & Enterprise Operations", desc: "Connect Salesforce, SAP, Oracle, ServiceNow, and Workday." },
                 { title: "AI & Analytics Ecosystems", desc: "Enable AI enrichment, vector intelligence, analytics pipelines, ML orchestration, and operational intelligence processing." },
                 { title: "Governance & Compliance", desc: "Synchronize audit tooling, governance workflows, compliance reporting, remediation systems, and operational oversight platforms." },
@@ -392,7 +393,7 @@ export default function PlatformIntegrationsPage() {
               )}
               {activeTab === "cloud" && (
                 <div className="space-y-6">
-                  <h4 className="text-2xl font-bold font-manrope text-neutral-900">AWS, Azure, GCP, Snowflake, and Databricks.</h4>
+                  <h4 className="text-2xl font-bold font-manrope text-neutral-900">Your secret manager, your database, your region.</h4>
                   <p className="text-zinc-600 text-sm font-inter leading-relaxed max-w-3xl">
                     Secure international correspondent banking connections. Track wire routings against global watchlists in real time.
                   </p>
@@ -408,7 +409,7 @@ export default function PlatformIntegrationsPage() {
               )}
               {activeTab === "streaming" && (
                 <div className="space-y-6">
-                  <h4 className="text-2xl font-bold font-manrope text-neutral-900">Kafka, Kinesis, RabbitMQ, and Pub/Sub.</h4>
+                  <h4 className="text-2xl font-bold font-manrope text-neutral-900">Kafka event publishing and signed webhooks.</h4>
                   <p className="text-zinc-600 text-sm font-inter leading-relaxed max-w-3xl">
                     Secure international correspondent banking connections. Track wire routings against global watchlists in real time.
                   </p>

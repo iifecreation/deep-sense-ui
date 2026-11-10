@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Navbar from "@/components/landing-page/Navbar";
+import { LEGAL, POLICIES } from "@/lib/legal/policies";
 import Footer from "@/components/landing-page/Footer";
 import { 
   ShieldCheck, 
@@ -14,54 +15,18 @@ import {
   ExternalLink
 } from "lucide-react";
 
-const legalLinks = [
-  { name: "Terms of Service", href: "/legal/terms", date: "v2.4 • May 2026", desc: "Platform usage rules, liability limits, and governance standards." },
-  { name: "Privacy Policy", href: "/legal/privacy-policy", date: "v3.1 • May 2026", desc: "Data gathering, privacy controls, compliance, and user rights." },
-  { name: "Cookie Policy", href: "/legal/cookies", date: "v1.2 • May 2026", desc: "Tracking usage, third-party analytics cookies, and preferences." },
-  { name: "Acceptable Use Policy", href: "/legal/acceptable-use", date: "v2.0 • May 2026", desc: "Forbidden actions, network abuse, and automated scrapers." },
-  { name: "Data Processing Agreement (DPA)", href: "/legal/dpa", date: "v4.0 • May 2026", desc: "GDPR, NDPR, and global data controller-processor agreements." },
-  { name: "Security & Commitments", href: "/legal/security-compliance", date: "v2.2 • May 2026", desc: "Zero-trust details, SOC 2 alignment, ISO standards." },
-  { name: "AI & Responsible Use Policy", href: "/legal/ai-policy", date: "v1.1 • May 2026", desc: "Ethical reasoning, bias mitigation, explainable AI rules." },
-  { name: "Service Level Agreement (SLA)", href: "/legal/sla", date: "v3.5 • May 2026", desc: "Uptime guarantees, credits, support response timelines." },
-  { name: "Subprocessors List", href: "/legal/subprocessors", date: "v2.9 • May 2026", desc: "Third-party platform service subprocessors and data hostings." },
-  { name: "Regulatory & Compliance", href: "/legal/regulatory-compliance", date: "v1.5 • May 2026", desc: "Central Bank alignment, GRC mandates, and certifications." },
-  { name: "Data Retention & Deletion", href: "/legal/data-retention", date: "v1.8 • May 2026", desc: "Storage durations, deletion routines, legal litigation holds." },
-  { name: "Law Enforcement Requests", href: "/legal/law-enforcement", date: "v2.1 • May 2026", desc: "Process for government data demands, subpoenas, and warrants." },
-  { name: "Vulnerability Disclosure", href: "/legal/vulnerability-disclosure", date: "v1.0 • May 2026", desc: "Bug bounty rules, safe harbor guidelines, reporting steps." },
-  { name: "Copyright & IP Policy", href: "/legal/intellectual-property", date: "v2.0 • May 2026", desc: "Patents, brand guidelines, DMCA notices, trademark guidelines." },
-  { name: "Procurement & Vendor Terms", href: "/legal/vendor-terms", date: "v1.6 • May 2026", desc: "Terms governing suppliers, vendors, billing, and supply chains." }
-];
+// Built from the policy content so the list and the pages can never disagree.
+const legalLinks = POLICIES.map((policy) => ({
+  name: policy.title,
+  href: `/legal/${policy.slug}`,
+  desc: policy.summary,
+}));
+const STATUS = LEGAL.reviewedAt ? `Reviewed ${LEGAL.reviewedAt}` : "Draft · pending legal review";
 
 export default function LegalLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [searchQuery, setSearchQuery] = useState("");
   
-  if (
-    pathname === "/legal/terms" || 
-    pathname === "/legal/privacy-policy" || 
-    pathname === "/legal/cookies" || 
-    pathname === "/legal/acceptable-use" ||
-    pathname === "/legal/dpa" ||
-    pathname === "/legal/security-compliance" ||
-    pathname === "/legal/ai-policy" ||
-    pathname === "/legal/sla" ||
-    pathname === "/legal/subprocessors" ||
-    pathname === "/legal/regulatory-compliance" ||
-    pathname === "/legal/data-retention" ||
-    pathname === "/legal/law-enforcement" ||
-    pathname === "/legal/vulnerability-disclosure" ||
-    pathname === "/legal/intellectual-property" ||
-    pathname === "/legal/vendor-terms"
-  ) {
-    return (
-      <div className="min-h-screen bg-zinc-50 text-neutral-900 font-manrope">
-        <Navbar />
-        <main className="pt-24">{children}</main>
-        <Footer />
-      </div>
-    );
-  }
-
   const filteredLinks = legalLinks.filter(link => 
     link.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     link.desc.toLowerCase().includes(searchQuery.toLowerCase())
@@ -85,7 +50,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
                 Legal & Trust <span className="text-zinc-400">Frameworks.</span>
               </h1>
               <p className="text-zinc-400 text-sm font-inter max-w-[650px]">
-                DeepSense maintains institutional governance, robust user security, transparent data processing, regulatory readiness, and global system compliance controls.
+                How DeepSense handles your data, secures the platform and expects it to be used. Binding terms are in your signed agreement.
               </p>
             </div>
 
@@ -109,7 +74,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
             <div className="lg:col-span-4 bg-white border border-zinc-200 rounded-[32px] p-6 shadow-sm sticky top-28 space-y-6">
               <div className="space-y-2">
                 <h3 className="text-base font-bold text-neutral-900 font-manrope">Compliance Directory</h3>
-                <p className="text-[11px] text-zinc-500 font-inter">Explore our 15 core regulatory, privacy, and operating policies.</p>
+                <p className="text-[11px] text-zinc-500 font-inter">{POLICIES.length} policies covering how DeepSense handles data, security and use of the platform.</p>
               </div>
 
               {/* Policy Search */}
@@ -143,7 +108,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
                         <ChevronRight className={`w-3.5 h-3.5 ${isActive ? "text-brand-lime" : "text-zinc-400"}`} />
                       </div>
                       <div className="flex justify-between items-center text-[9px]">
-                        <span className={isActive ? "text-zinc-400" : "text-zinc-500"}>{link.date}</span>
+                        <span className={isActive ? "text-zinc-400" : "text-zinc-500"}>{STATUS}</span>
                         {isActive && (
                           <span className="px-1 py-0.5 bg-brand-lime text-neutral-900 rounded font-extrabold uppercase text-[7px]">Active</span>
                         )}

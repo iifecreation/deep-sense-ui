@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Navbar from "@/components/landing-page/Navbar";
 import Footer from "@/components/landing-page/Footer";
+import CollectorCallout from "@/components/landing-page/CollectorCallout";
 import {
   Cpu,
   CheckCircle2,
@@ -622,6 +623,7 @@ export default function BehavioralBiometricsPage() {
         </section>
 
       </main>
+      <CollectorCallout />
       <Footer />
     </>
   );

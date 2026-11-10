@@ -147,10 +147,10 @@ export default function ScoringEngineProduct() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
                  {[
-                   { v: "<12ms", l: "Feature Extraction", i: <Zap /> },
-                   { v: "35ms", l: "Model Execution", i: <Cpu /> },
+                   { v: "Features", l: "Velocity, Device, Network", i: <Zap /> },
+                   { v: "Models", l: "Scored With Rules", i: <Cpu /> },
                    { v: "5ms", l: "Rule Validation", i: <Shield /> },
-                   { v: "52ms", l: "Total Latency", i: <Activity /> }
+                   { v: "1 Call", l: "Decision And Reasons", i: <Activity /> }
                  ].map((stat, i) => (
                    <div key={i} className="p-12 bg-white/5 rounded-[72px] border border-white/10 hover:bg-white/10 transition-all text-center">
                       <div className="text-brand-lime mb-8 flex justify-center">{stat.i}</div>

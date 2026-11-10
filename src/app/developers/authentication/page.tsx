@@ -329,23 +329,6 @@ export default function AuthenticationPage() {
            </div>
         </section>
 
-        {/* 📈 BUSINESS IMPACT */}
-        <section className="py-40 text-center relative overflow-hidden">
-           <div className="absolute inset-0 bg-brand-lime/10 blur-[130px] rounded-full translate-y-1/2 pointer-events-none opacity-20" />
-           <div className="max-w-[1200px] mx-auto px-8 relative z-10 space-y-24">
-              <h2 className="text-4xl lg:text-9xl font-bold font-manrope uppercase italic opacity-10 leading-none">Security first.</h2>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 italic">
-                 <div className="space-y-6">
-                    <p className="text-2xl font-bold text-neutral-900 leading-relaxed">&quot;The webhook signing and key rotation features gave our security team total peace of mind during integration.&quot;</p>
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-300">— CISO, Fintech Infrastructure Partner</span>
-                 </div>
-                 <div className="space-y-6">
-                    <p className="text-2xl font-bold text-neutral-900 leading-relaxed">&quot;Deep Sense manages authentication with enterprise rigor while keeping it incredibly simple for our developers to implement.&quot;</p>
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-300">— VP Engineering, Global Payment Gateway</span>
-                 </div>
-              </div>
-           </div>
-        </section>
 
         {/* 📣 CTA SECTION */}
         <section className="max-w-[1300px] mx-auto px-4 mb-24 mt-24">

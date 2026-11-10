@@ -149,6 +149,7 @@ export default function IdentityIntelligencePage() {
                       </div>
 
                       {/* Configurations */}
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300/80 mb-3">Illustrative simulation · not live data</p>
                       <div className="grid grid-cols-3 gap-4 text-[10px] mb-6">
                         <div className="p-3 bg-black/40 border border-white/5 rounded-xl space-y-1">
                           <span className="text-zinc-500 block uppercase">Identity validation</span>

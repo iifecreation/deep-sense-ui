@@ -3,6 +3,7 @@
 import React from "react";
 import Navbar from "@/components/landing-page/Navbar";
 import Footer from "@/components/landing-page/Footer";
+import CollectorCallout from "@/components/landing-page/CollectorCallout";
 import { 
   Zap, 
   Shield, 
@@ -83,7 +84,7 @@ export default function DeviceIntelligence() {
                       { l: "Kernel Integrity", s: "Verified", v: 100 },
                       { l: "Biometric Support", s: "TouchID Active", v: 85 },
                       { l: "App Environment", s: "Non-Rooted", v: 95 },
-                      { l: "Network Latency", s: "12ms", v: 70 }
+                      { l: "Automation", s: "None detected", v: 70 }
                     ].map((it, i) => (
                       <div key={i} className="space-y-2">
                          <div className="flex justify-between text-[10px] uppercase font-bold tracking-widest italic">
@@ -105,9 +106,9 @@ export default function DeviceIntelligence() {
            <div className="max-w-[1440px] mx-auto px-8 relative z-10">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
                  {[
-                   { l: "Tamper Proof", d: "Our SDKs use advanced obfuscation and anti-tampering logic.", i: <Shield /> },
-                   { l: "Privileged Access", d: "Identify rooted or jailbroken devices in milliseconds.", i: <Lock /> },
-                   { l: "Global Network", d: "Cross-reference device IDs across the entire Deep Sense ecosystem.", i: <Layers /> }
+                   { l: "Privacy by Design", d: "The collector sets no cookies and never reads what is typed; behaviour signals need consent.", i: <Shield /> },
+                   { l: "Automation Flags", d: "WebDriver, headless browsers, emulators and virtual machines raise device risk.", i: <Lock /> },
+                   { l: "Shared Devices", d: "See every account a device has been used with, across your customers.", i: <Layers /> }
                  ].map((it, i) => (
                    <div key={i} className="space-y-8 p-12 bg-zinc-50 rounded-[64px] border border-gray-100 group hover:bg-neutral-900 transition-all">
                       <div className="w-16 h-16 bg-white border border-gray-100 rounded-2xl flex items-center justify-center text-neutral-900 group-hover:bg-neutral-900 group-hover:text-brand-lime transition-all">
@@ -127,9 +128,9 @@ export default function DeviceIntelligence() {
               <h2 className="text-4xl lg:text-7xl font-bold uppercase italic tracking-tighter mb-24 font-manrope underline decoration-zinc-200 decoration-8 underline-offset-16 max-w-[800px] mx-auto">Precision Intel.</h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
                  {[
-                   { v: "10K+", l: "Device Markers Analyzed", i: <Search /> },
-                   { v: "<25ms", l: "Device Scoring Latency", i: <Zap /> },
-                   { v: "99.9%", l: "Emulator Detection Accuracy", i: <CheckCircle2 /> }
+                   { v: "15+", l: "Device Signals Per Session", i: <Search /> },
+                   { v: "Inline", l: "Scored With Each Transaction", i: <Zap /> },
+                   { v: "Flags", l: "Bots, Emulators, VMs", i: <CheckCircle2 /> }
                  ].map((m, i) => (
                    <div key={i} className="p-12 bg-white border border-gray-100 rounded-[56px] shadow-sm hover:shadow-xl transition-all">
                       <div className="text-neutral-900 mb-8 flex justify-center">{m.i}</div>
@@ -161,6 +162,7 @@ export default function DeviceIntelligence() {
         </section>
       </main>
 
+      <CollectorCallout />
       <Footer />
 
       <style jsx global>{`

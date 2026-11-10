@@ -121,8 +121,8 @@ export default function AIAssistant() {
               <h2 className="text-4xl lg:text-7xl font-bold uppercase italic tracking-tighter mb-24 font-manrope underline decoration-zinc-200 decoration-8 underline-offset-16 max-w-[800px] mx-auto">AI Performance.</h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
                  {[
-                   { v: "85%", l: "Faster Investigation Cycles", i: <TrendingUp /> },
-                   { v: "99%", l: "Intent Recognition Accuracy", i: <CheckCircle2 /> },
+                   { v: "Cited", l: "Answers Link To Evidence", i: <TrendingUp /> },
+                   { v: "Audited", l: "Every Question Logged", i: <CheckCircle2 /> },
                    { v: "<2s", l: "Average Response Time", i: <Zap /> }
                  ].map((m, i) => (
                    <div key={i} className="p-12 bg-white border border-gray-100 rounded-[56px] shadow-sm hover:shadow-xl transition-all">

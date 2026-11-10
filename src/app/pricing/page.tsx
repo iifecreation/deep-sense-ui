@@ -309,7 +309,7 @@ export default function PricingPage() {
                  <h3 className="text-3xl font-bold italic uppercase tracking-tight mb-8">Enterprise-Grade Capabilities</h3>
                  <p className="text-white/40 text-sm max-w-[350px] mx-auto italic leading-relaxed mb-12">For large institutions requiring on-premise components, custom SLAs, and dedicated priority support pipelines.</p>
                  <div className="grid grid-cols-2 gap-4">
-                    {["Custom SLAs", "Dedicated IRT", "SOC2 Compliance", "RBAC v4"].map((tag, i) => (
+                    {["Custom SLAs", "Dedicated IRT", "Audit Logs", "RBAC v4"].map((tag, i) => (
                       <div key={i} className="px-5 py-3 bg-white/5 rounded-2xl border border-white/5 text-[9px] font-bold uppercase tracking-widest text-white/40 group-hover:text-white transition-all cursor-default">
                          {tag}
                       </div>
@@ -333,23 +333,6 @@ export default function PricingPage() {
            </div>
         </section>
 
-        {/* 💬 TRUST / VALUE STATEMENT */}
-        <section className="py-40 text-center relative overflow-hidden">
-           <div className="absolute inset-0 bg-brand-lime/5 blur-[140px] rounded-full translate-y-1/2 pointer-events-none opacity-30" />
-           <div className="max-w-[1200px] mx-auto px-8 space-y-24 relative z-10">
-              <h2 className="text-4xl lg:text-9xl font-bold uppercase italic tracking-tight opacity-10 leading-none">Deliver Value.</h2>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 italic">
-                 <div className="space-y-6">
-                    <p className="text-2xl font-bold text-neutral-900 leading-relaxed">&quot;Deep Sense doesn&apos;t just stop fraud; it delivers a clear ROI by reducing operational fatigue and significantly lowering chargeback costs.&quot;</p>
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-300">— CFO, Multi-Store Marketplace</span>
-                 </div>
-                 <div className="space-y-6">
-                    <p className="text-2xl font-bold text-neutral-900 leading-relaxed">&quot;The flexible plans allowed us to start small and scale seamlessly as our transaction volume exploded into the millions.&quot;</p>
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-300">— CEO, Stealth-Mode Fintech</span>
-                 </div>
-              </div>
-           </div>
-        </section>
 
         {/* 📣 CTA SECTION */}
         <section className="max-w-[1300px] mx-auto px-4 mb-24 mt-24">

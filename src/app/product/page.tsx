@@ -502,7 +502,7 @@ export default function ProductOverviewPage() {
               <div className="lg:col-span-7 flex flex-col gap-6 justify-center">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full">
                   {[
-                    { label: "Real-time decisions", value: "Sub-100ms API Scoring", sub: "Score logins, payments, and document verification inline" },
+                    { label: "Real-time decisions", value: "Inline API Scoring", sub: "Score logins, payments, and document verification inline" },
                     { label: "Unified risk profiles", value: "Cross-Engine Synthesis", sub: "Merge fraud rules, graph data, and sanctions monitoring" },
                     { label: "Audit-ready evidence", value: "Regulatory Compliance", sub: "Generate instant SAR reports and controls findings exfiltration" },
                     { label: "Cross-domain case management", value: "Central Triage Workspace", sub: "Equip analysts with shared alerts, timelines, and notes" }

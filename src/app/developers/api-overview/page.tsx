@@ -68,7 +68,7 @@ export default function APIOverview() {
                     <div className="grid grid-cols-2 gap-8">
                        {[
                          { l: "RESTful JSON", d: "Standard patterns for fast integration." },
-                         { l: "Sub-50ms Response", d: "Built for high-performance fintech stacks." },
+                         { l: "Inline Decisions", d: "One call returns allow, review or block with the reasons behind it." },
                          { l: "Idempotency", d: "Safe retries for mission-critical events." },
                          { l: "Type Safety", d: "Rich SDKs and OpenAPI specifications." }
                        ].map((it, i) => (

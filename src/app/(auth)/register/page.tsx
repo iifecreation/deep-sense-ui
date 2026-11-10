@@ -387,7 +387,7 @@ export default function RegisterPage() {
                   )}
                 />
                 <Label htmlFor="agree" className="text-xs text-muted-foreground leading-relaxed font-medium select-none inline">
-                  I acknowledge that data Processing is subject to our <Link href="/privacy" className="text-primary font-bold hover:underline underline-offset-4 inline">Privacy Framework</Link> and agree to the global <Link href="/terms" className="text-primary font-bold hover:underline underline-offset-4 inline">Terms of Infrastructure</Link>.
+                  I acknowledge that data Processing is subject to our <Link href="/legal/privacy-policy" className="text-primary font-bold hover:underline underline-offset-4 inline">Privacy Framework</Link> and agree to the global <Link href="/legal/terms" className="text-primary font-bold hover:underline underline-offset-4 inline">Terms of Infrastructure</Link>.
                 </Label>
               </div>
               {errors.agree && (

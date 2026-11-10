@@ -171,7 +171,7 @@ export default function QuickstartPage() {
                     <h3 className="text-3xl font-black uppercase italic mb-8 border-l-4 border-brand-lime pl-8 italic">03. Listen to Decision Fusion.</h3>
                     <p className="text-zinc-500 text-lg leading-relaxed mb-10 italic pr-12 pr-12">Every event returns an immediate decision (APPROVED, REJECTED, CHALLENGE) powered by our neural-rules engine. Use these to automate your workflows.</p>
                     <div className="p-8 bg-brand-lime/10 border border-brand-lime/20 rounded-[40px] text-brand-lime font-black text-xs uppercase tracking-widest animate-pulse font-manrope">
-                       Institutional Verdict Delivery: 150ms Average
+                       Decision returned in the same response
                     </div>
                  </div>
               </div>

@@ -68,7 +68,7 @@ export default function TransactionFraudPage() {
                  <div className="absolute inset-0 bg-red-600/10 blur-[150px] opacity-20 pointer-events-none" />
                  <h3 className="text-3xl font-bold italic uppercase tracking-tighter mb-10 border-b border-white/10 pb-10">Operational Leakage</h3>
                  <div className="space-y-8 relative z-10 font-manrope italic pr-12">
-                    <p className="text-zinc-500 text-sm italic pr-12 italic font-manrope italic pr-24">&quot;False positives cost businesses $443B in lost revenue annually — far more than actual fraud.&quot;</p>
+                    <p className="text-zinc-500 text-sm italic pr-12 italic font-manrope italic pr-24">&quot;Blocking good customers can cost more than the fraud itself, so every decision should be explainable and tunable.&quot;</p>
                     <div className="grid grid-cols-2 gap-6">
                        <div className="p-6 bg-white/5 border border-white/10 rounded-3xl group-hover:border-red-400 transition-all">
                           <span className="text-[9px] font-black uppercase text-brand-lime tracking-widest italic font-manrope">False Declines</span>

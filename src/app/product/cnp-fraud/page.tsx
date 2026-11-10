@@ -781,7 +781,7 @@ export default function CNPFraudPage() {
         {/* ================= SECTION 14: ANALYTICS & DASHBOARD ================= */}
         <section className="py-28 px-6 md:px-12 lg:px-24 bg-zinc-50/50 border-b border-gray-100">
           <div className="max-w-[1440px] mx-auto text-center flex flex-col items-center">
-            <span className="text-zinc-400 font-manrope text-xs font-extrabold uppercase tracking-widest mb-6 block">Command Center Metrics</span>
+            <span className="text-zinc-400 font-manrope text-xs font-extrabold uppercase tracking-widest mb-6 block">Command Center Metrics · example dashboard, illustrative figures</span>
             <h2 className="text-4xl md:text-5xl font-bold font-manrope text-neutral-900 leading-tight mb-20">
               Monitor Payment Fraud and Checkout Risk in One View.
             </h2>

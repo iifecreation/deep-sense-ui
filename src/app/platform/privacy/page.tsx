@@ -147,6 +147,7 @@ export default function PrivacyPlatformPage() {
                       </div>
 
                       {/* Configurations */}
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300/80 mb-3">Illustrative simulation · not live data</p>
                       <div className="grid grid-cols-3 gap-4 text-[10px] mb-6">
                         <div className="p-3 bg-black/40 border border-white/5 rounded-xl space-y-1">
                           <span className="text-zinc-500 block uppercase">Data Sovereignty</span>
@@ -403,7 +404,7 @@ export default function PrivacyPlatformPage() {
               )}
               {activeTab === "pci" && (
                 <div className="space-y-6">
-                  <h4 className="text-2xl font-bold font-manrope text-neutral-900">Cardholder data encryption & validation under PCI DSS Level 1.</h4>
+                  <h4 className="text-2xl font-bold font-manrope text-neutral-900">Card data protected with encryption and access controls that support PCI DSS.</h4>
                   <p className="text-zinc-600 text-sm font-inter leading-relaxed max-w-3xl">
                     Track mobile payout operations. Secure approval workflows and analyze threshold indicators before money leaves the wallet.
                   </p>

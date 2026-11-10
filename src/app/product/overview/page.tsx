@@ -188,7 +188,7 @@ export default function ProductOverview() {
                     </div>
                     <div className="flex flex-col gap-4">
                        <h3 className="text-3xl font-bold font-manrope">Built for Real-Time</h3>
-                       <p className="text-white/60 leading-relaxed font-inter">Deep Sense processes transactions as they happen, ensuring fraud is detected before damage occurs. Decisions in under 100ms.</p>
+                       <p className="text-white/60 leading-relaxed font-inter">Deep Sense processes transactions as they happen, so fraud is caught before money moves. The decision comes back in the same call.</p>
                     </div>
                     <ul className="flex flex-col gap-3 text-sm text-brand-lime font-bold uppercase tracking-widest">
                        <li>• Millisecond scoring</li>

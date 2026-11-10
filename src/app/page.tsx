@@ -567,9 +567,9 @@ export default function Home() {
               <div className="lg:col-span-7 flex flex-col gap-6 justify-center">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 w-full">
                   {[
-                    { label: "$4.2M blocked", value: "Real-time prevention", sub: "Saved platform cash flow" },
+                    { label: "Blocked before payout", value: "Real-time prevention", sub: "Stop fraud before money leaves" },
                     { label: "1,248 alerts reviewed", value: "Assigned & resolved", sub: "Under 12m triage avg" },
-                    { label: "98.7% decision uptime", value: "High availability", sub: "Continuous latency audits" },
+                    { label: "Health checks", value: "High availability", sub: "Liveness and readiness endpoints" },
                     { label: "142 active cases", value: "Pending triage", sub: "Assigned to GRC experts" },
                     { label: "37 high-risk entities", value: "Held for review", sub: "Compliance watchlists" }
                   ].map((stat, idx) => (
@@ -744,7 +744,7 @@ export default function Home() {
                 },
                 {
                   q: "Can DeepSense make real-time decisions?",
-                  a: "Yes. DeepSense is designed for inline scoring and can return allow, review, block, step-up, hold, or case-creation decisions in under 100ms."
+                  a: "Yes. DeepSense is designed for inline scoring and can return allow, review, block, step-up, hold, or case-creation decisions in the same API call, fast enough to run inline before you approve a payment."
                 },
                 {
                   q: "Does DeepSense support AML?",

@@ -167,7 +167,7 @@ export default function FraudDetectionPage() {
                 <div className="bg-white/5 border-2 border-brand-lime/40 px-8 py-6 rounded-3xl flex flex-col items-center gap-1.5 shadow-xl shadow-brand-lime/5">
                   <Cpu className="w-8 h-8 text-brand-lime" />
                   <span className="text-xs font-extrabold tracking-widest font-manrope uppercase">DEEPSENSE RISK CORE</span>
-                  <span className="text-[9px] text-brand-lime font-mono">Latent Processing: 38ms</span>
+                  <span className="text-[9px] text-brand-lime font-mono">Example decision</span>
                 </div>
 
                 {/* Arrow */}
@@ -309,7 +309,7 @@ export default function FraudDetectionPage() {
                       <div className="w-8 h-8 rounded-full bg-brand-lime/20 border border-brand-lime/40 flex items-center justify-center text-xs font-bold text-brand-lime">2</div>
                       <div className="flex-1 p-3 bg-white/5 border border-white/5 rounded-2xl">
                         <span className="text-white text-xs font-bold block">DeepSense Multi-Engine Scoring</span>
-                        <span className="text-[10px] text-brand-lime font-mono">Scoring duration: 32ms • Risk level: CRITICAL (94/100)</span>
+                        <span className="text-[10px] text-brand-lime font-mono">Example • Risk level: CRITICAL (94/100)</span>
                       </div>
                     </div>
 

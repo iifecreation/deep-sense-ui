@@ -155,6 +155,7 @@ export default function EcommerceSolutionPage() {
                     <Activity className="w-32 h-32 absolute top-0 right-0 p-8 text-brand-lime opacity-10 active:opacity-20 animate-pulse" />
                     <div className="relative z-10 space-y-12 h-full flex flex-col justify-center">
                        <h3 className="text-3xl font-bold italic tracking-tight uppercase">Conversion Balance Tracker</h3>
+                       <p className="text-[10px] font-bold uppercase tracking-widest text-white/40">Example dashboard · illustrative figures</p>
                        <div className="space-y-10">
                           {[
                             { l: "Approved Transactions", v: "99.2%", c: "text-emerald-400" },
@@ -355,23 +356,6 @@ export default function EcommerceSolutionPage() {
            </div>
         </section>
 
-        {/* 📈 BUSINESS IMPACT */}
-        <section className="py-40 text-center relative overflow-hidden">
-           <div className="absolute inset-0 bg-brand-lime/5 blur-[120px] rounded-full translate-y-1/2 pointer-events-none" />
-           <div className="max-w-[1200px] mx-auto px-8 relative z-10">
-              <h2 className="text-5xl lg:text-9xl font-bold tracking-tighter uppercase italic opacity-10 mb-20 leading-none">Scale Sales.</h2>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-20 italic">
-                 <div className="space-y-6">
-                    <p className="text-2xl font-bold text-neutral-900 leading-relaxed">&quot;We reduced fraud without hurting conversions. Deep Sense helped us stop promo abuse instantly while increasing our checkout success rate.&quot;</p>
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-300">— Head of Growth, Global Fashion Store</span>
-                 </div>
-                 <div className="space-y-6">
-                    <p className="text-2xl font-bold text-neutral-900 leading-relaxed">&quot;Deep Sense gives us the confidence to launch massive sales events without worrying about bots draining our inventory or exploiting our loyal customers.&quot;</p>
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-300">— CEO, Multi-Brand Marketplace</span>
-                 </div>
-              </div>
-           </div>
-        </section>
 
         {/* 📣 CTA SECTION */}
         <section className="max-w-[1300px] mx-auto px-4 mb-24 mt-24">

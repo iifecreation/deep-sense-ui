@@ -182,7 +182,7 @@ export default function CoreBankingIntegrationPage() {
                     {[
                       { l: "LATENCY", v: "< 10ms" },
                       { l: "THROUGHPUT", v: "Unlimited" },
-                      { l: "UPTIME", v: "99.99%" },
+                      { l: "MODE", v: "Inline" },
                       { l: "SECURITY", v: "E2E Encrypted" }
                     ].map((st, i) => (
                       <div key={i} className="p-6 bg-zinc-50 border border-zinc-200 rounded-3xl flex flex-col gap-1 items-center">

@@ -66,7 +66,7 @@ export default function SecurityTrust() {
                    </div>
                 </div>
                 <div className="mt-12 text-center flex flex-col gap-4">
-                   <span className="text-3xl font-bold font-manrope text-white">Full SOC2 Type II</span>
+                   <span className="text-3xl font-bold font-manrope text-white">Full audit trail</span>
                    <span className="text-brand-lime text-base font-bold font-manrope uppercase tracking-widest">Compliance Ready</span>
                 </div>
              </div>

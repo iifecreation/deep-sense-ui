@@ -5,7 +5,7 @@ export default function Performance() {
   const diffs = [
     {
       title: "Millisecond-level scoring",
-      description: "Get decisions in under 100ms, even with complex rules and ML scoring.",
+      description: "Get a decision and its reasons in one API call, even with complex rules and ML scoring.",
       icon: <Zap className="w-6 h-6 text-brand-lime" />,
     },
     {

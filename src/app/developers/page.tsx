@@ -219,9 +219,9 @@ export default function DeveloperHubPage() {
                  <h2 className="text-4xl md:text-5xl font-black font-manrope text-white mb-10 tracking-[0.05] uppercase italic pr-12 leading-tight">Institutional Performance.</h2>
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 font-manrope italic">
                     {[
-                      { t: "150ms", l: "Average End-to-End Latency" },
-                      { t: "100k+", l: "Concurrent Requests / Sec" },
-                      { t: "99.99%", l: "Institutional Uptime SLA" },
+                      { t: "1 call", l: "Score And Decide" },
+                      { t: "OpenAPI", l: "Generate Typed Clients" },
+                      { t: "Sandbox", l: "Separate Test Runtime" },
                       { t: "Region-Locked", l: "Geographical Data Residency" }
                     ].map((st, i) => (
                       <div key={i} className="flex flex-col gap-1 border-l border-white/10 pl-6 group">

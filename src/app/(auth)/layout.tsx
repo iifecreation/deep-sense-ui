@@ -45,14 +45,14 @@ export default function AuthLayout({
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#D1F701] opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-[#D1F701]"></span>
               </span>
-              v2.4 Engine Live
+              Sandbox & production
             </div>
             
             <h2 className="text-5xl font-bold font-heading mb-8 leading-[1.15] tracking-tight">
               Protect your ecosystem with <span className="text-[#D1F701]">Industrial-grade</span> intelligence.
             </h2>
             <p className="text-zinc-400 text-lg mb-16 max-w-md leading-relaxed">
-              Deep Sense AI monitors every transaction in real-time, providing sub-millisecond fraud prevention for global financial platforms.
+              DeepSense scores every transaction as it happens and explains each decision, for banks, fintechs and payment platforms.
             </p>
 
             <div className="space-y-8">
@@ -65,7 +65,7 @@ export default function AuthLayout({
                     Hyperscale Analysis
                   </h3>
                   <p className="text-zinc-500 leading-relaxed">
-                    Process up to <span className="text-zinc-300 font-medium">1.2M transactions/sec</span> with zero performance degradation.
+                    Process up to <span className="text-zinc-300 font-medium">one decision per call</span> with the reasons behind it.
                   </p>
                 </div>
               </div>
@@ -77,7 +77,7 @@ export default function AuthLayout({
                 <div>
                   <h3 className="text-xl font-bold mb-1.5">Zero-Trust Security</h3>
                   <p className="text-zinc-500 leading-relaxed">
-                    Military-grade PII encryption and PCI-DSS Level 1 compliant out of the box.
+                    Field-level encryption for personal data, role-based access and a full audit trail.
                   </p>
                 </div>
               </div>
@@ -106,8 +106,8 @@ export default function AuthLayout({
             <div className="flex items-center justify-between text-zinc-500 text-sm border-t border-white/5 pt-8 font-medium">
               <span>© 2026 Deep Sense AI Infrastructure.</span>
               <div className="flex gap-6">
-                <Link href="/privacy" className="hover:text-white transition-colors">Privacy</Link>
-                <Link href="/terms" className="hover:text-white transition-colors">Terms</Link>
+                <Link href="/legal/privacy-policy" className="hover:text-white transition-colors">Privacy</Link>
+                <Link href="/legal/terms" className="hover:text-white transition-colors">Terms</Link>
               </div>
             </div>
           </div>

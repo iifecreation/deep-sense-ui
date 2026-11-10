@@ -94,12 +94,12 @@ export default function MissionValuesPage() {
                  <p className="text-2xl text-white/60 font-manrope italic max-w-[600px] leading-relaxed">To empower organizations with real-time fraud intelligence that protects their systems, users, and revenue — without slowing innovation.</p>
                  <div className="flex gap-12">
                     <div>
-                       <div className="text-4xl font-black text-brand-lime italic tracking-tighter mb-2">10B+</div>
-                       <div className="text-[10px] font-bold uppercase text-white/30 tracking-widest italic">Transactions Monitored Yearly</div>
+                       <div className="text-4xl font-black text-brand-lime italic tracking-tighter mb-2">Explainable</div>
+                       <div className="text-[10px] font-bold uppercase text-white/30 tracking-widest italic">Every Decision Has Reasons</div>
                     </div>
                     <div>
-                       <div className="text-4xl font-black text-brand-lime italic tracking-tighter mb-2">99.9%</div>
-                       <div className="text-[10px] font-bold uppercase text-white/30 tracking-widest italic font-manrope">Detection Accuracy Rate</div>
+                       <div className="text-4xl font-black text-brand-lime italic tracking-tighter mb-2">Tested</div>
+                       <div className="text-[10px] font-bold uppercase text-white/30 tracking-widest italic font-manrope">Rules Simulated Before Enforcing</div>
                     </div>
                  </div>
               </div>

@@ -32,7 +32,7 @@ export default function DashboardPreview() {
                 <div className="col-span-12 lg:col-span-3 flex flex-col gap-6">
                    {[
                      { label: "Alerts", value: "1,248", icon: <Bell className="w-4 h-4" /> },
-                     { label: "Blocked", value: "$4.2M", icon: <Share2 className="w-4 h-4" /> },
+                     { label: "Blocked", value: "Live", icon: <Share2 className="w-4 h-4" /> },
                      { label: "Cases", value: "142", icon: <MousePointer2 className="w-4 h-4" /> }
                    ].map((stat, idx) => (
                       <div key={idx} className="bg-white/5 border border-white/5 p-6 rounded-3xl flex flex-col gap-2 scale-in duration-500 delay-300">

@@ -8572,6 +8572,20 @@ export interface OrganizationServiceSettingsRead {
   services?: string[];
 }
 
+export interface OrganizationServicesRead {
+  organization_id: string;
+  services: string[];
+  available: string[];
+}
+
+export interface OrganizationServicesUpdate {
+  /**
+     * Service keys to enable; all others are turned off.
+     * @maxItems 100
+     */
+  services: string[];
+}
+
 export type OrganizationSettingsPatchFusionWeights = {[key: string]: number} | null;
 
 /**
@@ -98388,6 +98402,278 @@ export function useGetOrganizationSettingsApiV1PlatformAdminOrganizationsOrgIdSe
 
 
 
+
+export type getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse200 = {
+  data: OrganizationServicesRead
+  status: 200
+}
+
+export type getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponseSuccess = (getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse200) & {
+  headers: Headers;
+};
+export type getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponseError = (getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse400 | getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse401 | getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse403 | getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse404 | getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse409 | getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse422 | getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse429) & {
+  headers: Headers;
+};
+
+export type getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse = (getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponseSuccess | getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponseError)
+
+export const getGetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetUrl = (orgId: string,) => {
+
+
+
+
+  return `/api/v1/platform-admin/organizations/${orgId}/services`
+}
+
+/**
+ * @summary Services enabled for an organization
+ */
+export const getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet = async (orgId: string, options?: Parameters<typeof customInstance>[1]): Promise<getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse> => {
+
+  return customInstance<getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetResponse>(getGetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetUrl(orgId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetQueryKey = (orgId: string,) => {
+    return [
+    `/api/v1/platform-admin/organizations/${orgId}/services`
+    ] as const;
+    }
+
+
+export const getGetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetQueryOptions = <TData = Awaited<ReturnType<typeof getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet>>, TError = ErrorResponse>(orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetQueryKey(orgId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet>>> = ({ signal }) => getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet(orgId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orgId !== null && orgId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetQueryResult = NonNullable<Awaited<ReturnType<typeof getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet>>>
+export type GetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetQueryError = ErrorResponse
+
+
+export function useGetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet<TData = Awaited<ReturnType<typeof getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet>>, TError = ErrorResponse>(
+ orgId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet<TData = Awaited<ReturnType<typeof getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet>>, TError = ErrorResponse>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet>>,
+          TError,
+          Awaited<ReturnType<typeof getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet<TData = Awaited<ReturnType<typeof getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet>>, TError = ErrorResponse>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Services enabled for an organization
+ */
+
+export function useGetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet<TData = Awaited<ReturnType<typeof getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet>>, TError = ErrorResponse>(
+ orgId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGet>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesGetQueryOptions(orgId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse200 = {
+  data: OrganizationServicesRead
+  status: 200
+}
+
+export type setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse401 = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse422 = {
+  data: ErrorResponse
+  status: 422
+}
+
+export type setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse429 = {
+  data: ErrorResponse
+  status: 429
+}
+
+export type setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponseSuccess = (setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse200) & {
+  headers: Headers;
+};
+export type setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponseError = (setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse400 | setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse401 | setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse403 | setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse404 | setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse409 | setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse422 | setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse429) & {
+  headers: Headers;
+};
+
+export type setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse = (setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponseSuccess | setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponseError)
+
+export const getSetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutUrl = (orgId: string,) => {
+
+
+
+
+  return `/api/v1/platform-admin/organizations/${orgId}/services`
+}
+
+/**
+ * Plan and entitlement limits still apply on top of this selection.
+ * @summary Set the services enabled for an organization
+ */
+export const setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPut = async (orgId: string,
+    organizationServicesUpdate: OrganizationServicesUpdate, options?: Parameters<typeof customInstance>[1]): Promise<setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse> => {
+
+  return customInstance<setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutResponse>(getSetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutUrl(orgId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(organizationServicesUpdate)
+  }
+);}
+
+
+
+
+
+export const getSetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPut>>, TError,{orgId: string;data: OrganizationServicesUpdate}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPut>>, TError,{orgId: string;data: OrganizationServicesUpdate}, TContext> => {
+
+const mutationKey = ['setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPut'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPut>>, {orgId: string;data: OrganizationServicesUpdate}> = (props) => {
+          const {orgId,data} = props ?? {};
+
+          return  setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPut(orgId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutMutationResult = NonNullable<Awaited<ReturnType<typeof setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPut>>>
+    export type SetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutMutationBody = OrganizationServicesUpdate
+    export type SetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutMutationError = ErrorResponse
+
+    /**
+ * @summary Set the services enabled for an organization
+ */
+export const useSetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPut = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPut>>, TError,{orgId: string;data: OrganizationServicesUpdate}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPut>>,
+        TError,
+        {orgId: string;data: OrganizationServicesUpdate},
+        TContext
+      > => {
+      return useMutation(getSetOrganizationServicesApiV1PlatformAdminOrganizationsOrgIdServicesPutMutationOptions(options), queryClient);
+    }
 
 export type disableUserApiV1PlatformAdminUsersUserIdDisablePostResponse200 = {
   data: DisableUserApiV1PlatformAdminUsersUserIdDisablePost200

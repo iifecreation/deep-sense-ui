@@ -137,7 +137,7 @@ export default function EcommerceSolutionPage() {
                  <h2 className="text-4xl md:text-5xl font-bold font-manrope mb-8 tracking-tight italic uppercase italic pr-16 leading-tight">Identify <br />The Invisible.</h2>
                  <p className="text-zinc-500 text-lg mb-12 italic leading-relaxed pr-8 font-manrope italic pr-16 pr-12">Fraudsters look like good users on the surface. Deep Sense looks underneath to catch the anomalies in behavior and technical signals.</p>
                  <div className="p-10 bg-white/5 border border-white/10 rounded-[48px] font-bold text-xs uppercase italic tracking-tighter font-inter pr-12 leading-tight italic pr-10">
-                    &quot;During peak flash sales, Deep Sense maintains real-time decisioning accuracy at 100k+ transactions per second — ensuring zero revenue loss.&quot;
+                    &quot;Test rule changes on past sale-day traffic before you enforce them, so peak days don&apos;t surprise you.&quot;
                  </div>
               </div>
            </div>

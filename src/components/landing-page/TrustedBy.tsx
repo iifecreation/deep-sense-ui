@@ -1,57 +1,48 @@
 import React from "react";
-import { Quote } from "lucide-react";
+import { FileSearch, Fingerprint, ShieldCheck, Workflow } from "lucide-react";
+
+// What fraud teams get on day one. Customer names and quotes are only shown here with written permission.
+const POINTS = [
+  {
+    icon: ShieldCheck,
+    title: "Explainable decisions",
+    body: "Every allow, review or block comes with the rules and signals behind it, so analysts and auditors can see why.",
+  },
+  {
+    icon: Fingerprint,
+    title: "Device and behaviour signals",
+    body: "A browser collector fingerprints devices, flags bots and emulators, and, with consent, scores typing and mouse behaviour.",
+  },
+  {
+    icon: Workflow,
+    title: "From alert to report",
+    body: "Alerts, cases, investigations and regulatory report drafts in one place, with a full audit trail.",
+  },
+  {
+    icon: FileSearch,
+    title: "Test before you enforce",
+    body: "A sandbox runtime and rule simulations let you measure a change on past traffic before it touches customers.",
+  },
+];
 
 export default function TrustedBy() {
-  const testimonials = [
-    {
-      quote: "Deep Sense reduced our fraud losses significantly within the first month of deployment.",
-      author: "VP of Risk, Digital Bank",
-    },
-    {
-      quote: "We finally understand fraud patterns across accounts. The graph intelligence is a game changer.",
-      author: "Fraud Lead, Global Payments",
-    }
-  ];
-
-  const partners = [
-    "Google", "SIEMENS", "Microsoft", "slack", "TESLA", 
-    "Walmart", "Adobe", "Evernote", "OpenAI"
-  ];
-
   return (
     <section className="py-24 px-6 md:px-24 bg-white border-y border-gray-100 overflow-hidden">
       <div className="max-w-[1440px] mx-auto flex flex-col items-center">
         <div className="flex flex-col gap-6 mb-16 text-center max-w-[800px]">
-          <span className="text-zinc-500 font-inter text-[13px] font-bold uppercase tracking-[0.2em]">Social Proof</span>
+          <span className="text-zinc-500 font-inter text-[13px] font-bold uppercase tracking-[0.2em]">Built for fraud teams</span>
           <h2 className="text-4xl md:text-5xl font-bold font-manrope text-neutral-900 tracking-tight">
-            Trusted by Modern <span className="text-neutral-900/40">Fraud Teams</span>
+            What your team gets <span className="text-neutral-900/40">on day one</span>
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-20 w-full max-w-[1100px]">
-          {testimonials.map((t, idx) => (
-            <div key={idx} className="p-10 rounded-[40px] bg-zinc-50 border border-zinc-100 flex flex-col gap-6 hover:shadow-xl hover:shadow-zinc-200/50 transition-all duration-500 group">
-               <Quote className="w-10 h-10 text-brand-lime group-hover:scale-110 transition-transform" />
-               <div className="flex flex-col gap-4">
-                  <p className="text-lg md:text-xl font-manrope font-semibold text-neutral-800 leading-relaxed italic">
-                    &quot;{t.quote}&quot;
-                  </p>
-                  <span className="text-sm font-bold font-inter text-zinc-400 uppercase tracking-widest">{t.author}</span>
-               </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-[1100px]">
+          {POINTS.map(({ icon: Icon, title, body }) => (
+            <div key={title} className="p-10 rounded-[40px] bg-zinc-50 border border-zinc-100 flex flex-col gap-4">
+              <Icon className="w-9 h-9 text-brand-lime" />
+              <h3 className="text-xl font-bold font-manrope text-neutral-900">{title}</h3>
+              <p className="text-base font-inter text-zinc-600 leading-relaxed">{body}</p>
             </div>
-          ))}
-        </div>
-        
-        <div className="w-full h-px bg-gray-100 mb-16" />
-
-        <div className="w-full flex flex-wrap justify-center items-center gap-x-12 gap-y-10 md:gap-x-20 md:gap-y-12">
-          {partners.map((partner) => (
-            <span 
-              key={partner} 
-              className="text-zinc-400 text-2xl md:text-3xl font-black font-manrope tracking-tighter opacity-20 grayscale transition-all hover:opacity-60 hover:grayscale-0 hover:text-neutral-900 cursor-default select-none"
-            >
-              {partner}
-            </span>
           ))}
         </div>
       </div>
